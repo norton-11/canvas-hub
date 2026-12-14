@@ -3,6 +3,15 @@
   "repo": "norton-11/canvas-hub",
   "items": [
     {
+      "slug": "rei",
+      "title": "후쿠오카 크리스마스 마켓 길찾기 하카타 도큐 REI 출발",
+      "kind": "html",
+      "url": "https://norton-11.github.io/canvas-hub/rei/",
+      "bytes": 181530,
+      "assetCount": 39,
+      "updatedAt": "2026-12-14T08:09:56.659Z"
+    },
+    {
       "slug": "atm",
       "title": "후쿠오카 ATM",
       "kind": "html",

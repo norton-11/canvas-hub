@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>후쿠오카 크리스마스 마켓 길찾기 · 하카타 도큐 REI 출발</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #F5F7FA;
+    --surface: #FFFFFF;
+    --raised: #ECEFF4;
+    --hairline: rgba(17, 24, 39, 0.08);
+    --hairline-strong: rgba(17, 24, 39, 0.14);
+    --ink-1: #111827;
+    --ink-2: #4B5565;
+    --ink-3: #6B7487;
+    --accent: #B51763;
+    --accent-soft: #FDF2F7;
+    --accent-border: rgba(181, 23, 99, 0.22);
+    --positive: #15803D;
+    --positive-soft: #F0FDF4;
+    --negative: #DC2626;
+    --negative-soft: #FEF2F2;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink-1);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+    font-size: 14px; line-height: 1.5;
+    overflow-x: hidden; -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04); }
+  .btn-ui { transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 120ms var(--ease), opacity 150ms var(--ease); }
+  .btn-ui:active:not(:disabled) { transform: scale(0.98); }
+  .btn-ui:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .chip-rail { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 2px; }
+  .chip-rail > button { scroll-snap-align: start; flex: 0 0 auto; }
+  .route-chip { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--hairline-strong); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .route-chip[aria-pressed="true"] { background: var(--ink-1); border-color: var(--ink-1); color: #FFFFFF; }
+  #mapStage { position: relative; }
+  #floorMapImg { display: block; width: 100%; height: auto; }
+  #mapOverlaySvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hidden { display: none !important; }
+  .floor-btn { height: 34px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--hairline-strong); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .floor-btn[aria-selected="true"] { background: var(--ink-1); border-color: var(--ink-1); color: #FFFFFF; }
+  .filter-chip { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--hairline-strong); background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .filter-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .desktop-tab { height: 36px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); background: transparent; border: 1px solid transparent; white-space: nowrap; flex-shrink: 0; }
+  .desktop-tab:hover { background: var(--raised); color: var(--ink-1); }
+  .desktop-tab[aria-selected="true"] { background: var(--ink-1); color: #FFFFFF; }
+  .mobile-tab { color: var(--ink-3); border-bottom: 2px solid transparent; }
+  .mobile-tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .map-scroll { overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; cursor: grab; }
+  .map-scroll:active { cursor: grabbing; }
+  .route-dash { stroke-dasharray: 10 8; animation: dashFlow 1.4s linear infinite; }
+  @keyframes dashFlow { to { stroke-dashoffset: -18; } }
+  @media (prefers-reduced-motion: reduce) {
+    .route-dash { animation: none; stroke-dasharray: none; }
+    .btn-ui { transition: none; }
+  }
+  .safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body class="min-h-screen pb-24 lg:pb-12">
+
+<header class="bg-white/95 backdrop-blur-sm border-b border-[var(--hairline)] sticky top-0 z-30">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-[8px] bg-[#111827] text-white flex items-center justify-center shrink-0 mono text-[11px] font-medium tracking-tight">
+        XMAS
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-[15px] sm:text-base font-medium text-[var(--ink-1)] leading-tight truncate">후쿠오카 크리스마스 마켓 길찾기</h1>
+        <p class="text-[12px] text-[var(--ink-3)] leading-tight truncate">하카타 도큐 REI 출발 · 영상 원본 34장</p>
+      </div>
+    </div>
+
+    <nav class="hidden lg:flex items-center gap-1" role="tablist" aria-label="메인 메뉴">
+      <button type="button" role="tab" id="tab-map" aria-selected="true" data-tab="map" class="desktop-tab btn-ui inline-flex items-center gap-2">
+        <i data-lucide="navigation" class="w-4 h-4" stroke-width="1.5"></i><span>실내·동선</span>
+      </button>
+      <button type="button" role="tab" id="tab-frames" aria-selected="false" data-tab="frames" class="desktop-tab btn-ui inline-flex items-center gap-2">
+        <i data-lucide="images" class="w-4 h-4" stroke-width="1.5"></i><span>현장 사진 34장</span>
+      </button>
+      <button type="button" role="tab" id="tab-markets" aria-selected="false" data-tab="markets" class="desktop-tab btn-ui inline-flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4" stroke-width="1.5"></i><span>머그·서커스</span>
+      </button>
+      <button type="button" role="tab" id="tab-guide" aria-selected="false" data-tab="guide" class="desktop-tab btn-ui inline-flex items-center gap-2">
+        <i data-lucide="check-square" class="w-4 h-4" stroke-width="1.5"></i><span>예산·체크</span>
+      </button>
+    </nav>
+
+    <button id="openAlertModalBtn" type="button" class="btn-ui h-9 px-3 rounded-[8px] border border-red-200 bg-[var(--negative-soft)] text-[var(--negative)] text-[12px] font-medium inline-flex items-center gap-1.5 shrink-0">
+      <i data-lucide="alert-circle" class="w-4 h-4 shrink-0" stroke-width="1.5"></i>
+      <span class="mono">12/16</span>
+      <span class="hidden sm:inline">서커스 휴연</span>
+    </button>
+  </div>
+
+  <nav class="lg:hidden border-t border-[var(--hairline)] bg-white" role="tablist" aria-label="모바일 상단 메뉴">
+    <div class="grid grid-cols-4 h-10">
+      <button type="button" role="tab" data-tab="map" aria-selected="true" class="mobile-tab btn-ui flex items-center justify-center text-[12px] font-medium"><span>실내·동선</span></button>
+      <button type="button" role="tab" data-tab="frames" aria-selected="false" class="mobile-tab btn-ui flex items-center justify-center text-[12px] font-medium"><span>현장 34장</span></button>
+      <button type="button" role="tab" data-tab="markets" aria-selected="false" class="mobile-tab btn-ui flex items-center justify-center text-[12px] font-medium"><span>머그·서커스</span></button>
+      <button type="button" role="tab" data-tab="guide" aria-selected="false" class="mobile-tab btn-ui flex items-center justify-center text-[12px] font-medium"><span>예산·체크</span></button>
+    </div>
+  </nav>
+
+  <div class="border-t border-[var(--hairline)] bg-[var(--negative-soft)]/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2 text-[12px] text-red-900">
+      <p class="truncate">
+        <span class="font-medium text-[var(--negative)]">공식 업데이트</span>
+        <span class="mx-1.5 text-red-300">|</span>
+        12.16(수) 무료 서커스 휴연 · <span class="mono font-medium">12.15(화)</span> 관람 최적 · 마리오·미피 머그 현장 판매 전환
+      </p>
+      <button type="button" id="bannerDetailBtn" class="btn-ui text-[12px] font-medium text-[var(--negative)] underline underline-offset-2 shrink-0 py-1 px-1">상세</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 sm:px-6 pt-4 space-y-4">
+
+  <!-- TAB 1: MAP & WAYFINDER -->
+  <section id="panel-map" class="space-y-4">
+    <div class="card p-3 sm:p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0 flex items-center gap-2">
+          <i data-lucide="route" class="w-4 h-4 text-[var(--ink-2)] shrink-0" stroke-width="1.5"></i>
+          <h2 id="mobileRouteSummaryTitle" class="text-[13px] sm:text-[15px] font-medium text-[var(--ink-1)] truncate">1번 코스: 도보 출정 → 텐진 시계방향 → 지하철 복귀</h2>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="routeSummaryBadge" class="mono text-[11px] sm:text-[12px] text-[var(--ink-2)] bg-[var(--raised)] px-2 py-1 rounded-[6px]">16:55–21:20</span>
+          <button type="button" id="toggleRouteConfigBtn" aria-expanded="false" class="sm:hidden btn-ui h-8 px-2.5 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--bg)] text-[12px] font-medium text-[var(--ink-1)] inline-flex items-center gap-1">
+            <span id="toggleRouteConfigLabel">변경</span>
+            <i id="toggleRouteConfigIcon" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" stroke-width="1.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="routeConfigBody" class="hidden sm:block space-y-3">
+        <div id="routeChips" class="chip-rail no-scrollbar" aria-label="추천 동선 목록"></div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--hairline)]">
+          <label class="block min-w-0">
+            <span class="block text-[12px] text-[var(--ink-3)] mb-1">출발지</span>
+            <select id="originSelect" class="w-full h-10 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--bg)] px-2.5 text-[13px] font-medium text-[var(--ink-1)] truncate"></select>
+          </label>
+          <label class="block min-w-0">
+            <span class="block text-[12px] text-[var(--ink-3)] mb-1">도착·코스</span>
+            <select id="destSelect" class="w-full h-10 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--bg)] px-2.5 text-[13px] font-medium text-[var(--ink-1)] truncate"></select>
+          </label>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-[var(--hairline)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[12px] text-[var(--ink-3)]">방문 날짜 (서커스·날씨 반영)</span>
+            <div class="chip-rail no-scrollbar" id="visitDayBtns">
+              <button type="button" data-vday="dec15" aria-pressed="true" class="route-chip btn-ui h-8 px-2.5 text-[12px]">12/15(화) 서커스 ON</button>
+              <button type="button" data-vday="dec16" aria-pressed="false" class="route-chip btn-ui h-8 px-2.5 text-[12px]">12/16(수) 휴연·비</button>
+              <button type="button" data-vday="dec17" aria-pressed="false" class="route-chip btn-ui h-8 px-2.5 text-[12px]">12/17(목) 비 주의</button>
+            </div>
+          </div>
+          <div id="returnExitRow" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--hairline)]">
+            <span class="text-[12px] text-[var(--ink-3)]">하카타 도큐 REI 복귀 출구</span>
+            <div class="flex items-center gap-1.5" id="returnExitBtns">
+              <button type="button" data-rexit="west6" aria-pressed="true" class="route-chip btn-ui h-8 px-2.5 text-[12px]">서6 출구 (도보 1분)</button>
+              <button type="button" data-rexit="ground" aria-pressed="false" class="route-chip btn-ui h-8 px-2.5 text-[12px]">하카타구치 지상 (3분)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div class="lg:col-span-8 card overflow-hidden">
+        <div class="px-3 sm:px-4 py-2.5 border-b border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2 bg-[var(--bg)]">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist" aria-label="야외·실내 지도 선택">
+            <button type="button" data-floor="full_corridor" aria-selected="false" class="floor-btn btn-ui">전체 코스</button>
+            <button type="button" data-floor="hakata_nakasu" aria-selected="true" class="floor-btn btn-ui">하카타·나카스</button>
+            <button type="button" data-floor="tenjin_markets" aria-selected="false" class="floor-btn btn-ui">텐진 5곳</button>
+            <button type="button" data-floor="hakata_indoor" aria-selected="false" class="floor-btn btn-ui">하카타역 실내</button>
+            <button type="button" data-floor="tenjin_indoor" aria-selected="false" class="floor-btn btn-ui">텐진 지하상가</button>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="zoomOutBtn" aria-label="지도 축소" class="btn-ui w-9 h-9 rounded-[8px] border border-[var(--hairline-strong)] bg-white text-[var(--ink-2)] flex items-center justify-center"><i data-lucide="minus" class="w-4 h-4" stroke-width="1.5"></i></button>
+            <span id="zoomLabel" class="mono text-[12px] text-[var(--ink-2)] w-11 text-center">100%</span>
+            <button type="button" id="zoomInBtn" aria-label="지도 확대" class="btn-ui w-9 h-9 rounded-[8px] border border-[var(--hairline-strong)] bg-white text-[var(--ink-2)] flex items-center justify-center"><i data-lucide="plus" class="w-4 h-4" stroke-width="1.5"></i></button>
+            <button type="button" id="zoomResetBtn" class="btn-ui h-9 px-2.5 rounded-[8px] border border-[var(--hairline-strong)] bg-white text-[12px] font-medium text-[var(--ink-2)]">맞춤</button>
+          </div>
+        </div>
+
+        <div class="px-3 sm:px-4 py-2 bg-white border-b border-[var(--hairline)] space-y-2 text-[12px] text-[var(--ink-3)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#15803D]"></span>숙소·출발</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#B51763]"></span>마켓</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-[#B51763]"></span>도보 실도로</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-[#6D28D9]"></span>지하상가</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-[#EA580C]"></span>공항선</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-[#059669]"></span>나나쿠마선</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-[#2563EB]"></span>버스</span>
+            </div>
+            <span id="mapSourceCredit" class="text-[11px] text-[var(--ink-3)]">Google Maps 한국어 실측 지도</span>
+          </div>
+          <div id="transitLayerBar" class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[var(--hairline)]">
+            <span class="text-[11px] font-medium text-[var(--ink-2)] mr-1">대중교통 노선 겹쳐보기:</span>
+            <button type="button" data-tlayer="airport" aria-pressed="false" class="route-chip btn-ui h-7 px-2.5 text-[11px] inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#EA580C]"></span>공항선 (210·260엔)
+            </button>
+            <button type="button" data-tlayer="nanakuma" aria-pressed="false" class="route-chip btn-ui h-7 px-2.5 text-[11px] inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#059669]"></span>나나쿠마선 (210엔)
+            </button>
+            <button type="button" data-tlayer="bus" aria-pressed="false" class="route-chip btn-ui h-7 px-2.5 text-[11px] inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#2563EB]"></span>니시테츠 버스 (150엔)
+            </button>
+          </div>
+        </div>
+
+        <div id="mapViewport" class="map-scroll relative bg-[#ECEFF4] w-full" style="max-height: 460px;">
+          <div id="mapStage" class="relative mx-auto" style="width: 100%;">
+            <img id="floorMapImg" src="" alt="후쿠오카 크리스마스 마켓 지도" class="block w-full h-auto select-none" draggable="false" />
+            <svg id="mapOverlaySvg" class="absolute inset-0 w-full h-full" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <div id="nodeInspector" class="p-3 sm:p-4 bg-white border-t border-[var(--hairline)]"></div>
+      </div>
+
+      <div class="hidden lg:block lg:col-span-4 card p-3 sm:p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[14px] sm:text-[15px] font-medium text-[var(--ink-1)] flex items-center gap-2">
+            <i data-lucide="list-ordered" class="w-4 h-4 text-[var(--ink-2)]" stroke-width="1.5"></i>
+            <span>단계별 안내</span>
+          </h3>
+          <span id="stepCountBadge" class="mono text-[12px] text-[var(--ink-3)]"></span>
+        </div>
+        <div id="turnByTurnList" class="space-y-2 max-h-[600px] overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: VIDEO 34 FRAMES & TIMELINE SIMULATOR -->
+  <section id="panel-frames" class="hidden space-y-4">
+    <div class="card p-4 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1">
+          <h2 class="text-[16px] sm:text-[18px] font-medium text-[var(--ink-1)]">후쿠오카 크리스마스 마켓 총정리 · 하카타~텐진</h2>
+          <p class="text-[13px] text-[var(--ink-3)]">윗쉘비 | With Shelby (2026.12.02) · 10개 챕터 원본 프레임 34장 전수 추출</p>
+        </div>
+        <a href="https://www.youtube.com/watch?v=HYwY0jc9b5s" target="_blank" rel="noopener noreferrer" class="btn-ui h-9 px-3 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--bg)] text-[13px] font-medium text-[var(--ink-1)] inline-flex items-center gap-1.5">
+          <span>유튜브 원문</span>
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-[var(--ink-2)]" stroke-width="1.5"></i>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="rounded-[10px] bg-[var(--bg)] border border-[var(--hairline)] p-3">
+          <div class="text-[12px] text-[var(--ink-3)]">크리스마스 마켓</div>
+          <div class="text-[16px] font-medium text-[var(--ink-1)] mt-1 tabular">핵심 6곳</div>
+          <div class="text-[12px] text-[var(--ink-3)] mt-0.5">하카타~다이묘</div>
+        </div>
+        <div class="rounded-[10px] bg-[var(--bg)] border border-[var(--hairline)] p-3">
+          <div class="text-[12px] text-[var(--ink-3)]">하룻밤 도보 거리</div>
+          <div class="text-[16px] font-medium text-[var(--ink-1)] mt-1 mono">3.3km</div>
+          <div class="text-[12px] text-[var(--ink-3)] mt-0.5">순수 도보 약 41분</div>
+        </div>
+        <div class="rounded-[10px] bg-[var(--bg)] border border-[var(--hairline)] p-3">
+          <div class="text-[12px] text-[var(--ink-3)]">무료 공중 서커스</div>
+          <div class="text-[16px] font-medium text-[var(--ink-1)] mt-1 mono">18:15 · 20:15</div>
+          <div class="text-[12px] text-[var(--ink-3)] mt-0.5">12/16(수) 휴연 주의</div>
+        </div>
+        <div class="rounded-[10px] bg-[var(--bg)] border border-[var(--hairline)] p-3">
+          <div class="text-[12px] text-[var(--ink-3)]">추출 원본 프레임</div>
+          <div class="text-[16px] font-medium text-[var(--accent)] mt-1 mono">34장</div>
+          <div class="text-[12px] text-[var(--ink-3)] mt-0.5">탭하여 확대·스와이프</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-[15px] font-medium text-[var(--ink-1)] flex items-center gap-2">
+          <i data-lucide="clock" class="w-4 h-4 text-[var(--ink-2)]" stroke-width="1.5"></i>
+          <span>하룻밤 추천 코스 10단계 따라하기</span>
+        </h3>
+        <span id="simStepBadge" class="mono text-[12px] font-medium text-[var(--accent)] bg-[var(--accent-soft)] border border-[var(--accent-border)] px-2.5 py-1 rounded-[6px]">01 / 10</span>
+      </div>
+      <div id="timelineSimCard" class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center rounded-[12px] bg-[var(--bg)] border border-[var(--hairline)] p-3"></div>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" id="simPrevBtn" class="btn-ui flex-1 sm:flex-none h-11 px-4 rounded-[8px] border border-[var(--hairline-strong)] bg-white text-[14px] font-medium text-[var(--ink-1)] inline-flex items-center justify-center gap-1.5 disabled:opacity-35">
+          <i data-lucide="chevron-left" class="w-4 h-4" stroke-width="1.5"></i><span>이전</span>
+        </button>
+        <div id="simDots" class="hidden sm:flex items-center gap-1.5"></div>
+        <button type="button" id="simNextBtn" class="btn-ui flex-1 sm:flex-none h-11 px-5 rounded-[8px] bg-[#111827] text-white text-[14px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-35">
+          <span>다음 단계</span><i data-lucide="chevron-right" class="w-4 h-4" stroke-width="1.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="card p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 class="text-[15px] font-medium text-[var(--ink-1)]">전체 34장 영상 원본 프레임</h3>
+        <div id="frameFilterBar" class="chip-rail no-scrollbar"></div>
+      </div>
+      <div id="frameGalleryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: MUGS, CIRCUS & 12/15~17 SCHEDULE -->
+  <section id="panel-markets" class="hidden space-y-4">
+    <div class="card p-4 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="space-y-0.5">
+          <h2 class="text-[16px] sm:text-[17px] font-medium text-[var(--ink-1)]">2026.12.15~17 일자별 서커스 · 날씨 전략</h2>
+          <p class="text-[12px] text-[var(--ink-3)]">공식 크리스마스 어드벤트 2026 일정 및 기상 예보 교차 검증 (전 일정 평일 기준)</p>
+        </div>
+        <span class="mono text-[11px] text-[var(--ink-2)] bg-[var(--raised)] px-2.5 py-1 rounded-[6px]">2026.12.14 검증</span>
+      </div>
+      <div id="dayStrategyGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+    </div>
+
+    <div class="card p-4 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="space-y-0.5">
+          <h2 class="text-[16px] sm:text-[17px] font-medium text-[var(--ink-1)]">6개 마켓 머그컵 · 운영시간 · 최단 출구</h2>
+          <p class="text-[12px] text-[var(--ink-3)]">평일 운영 기준 (12/15~17) · 머그 단독 구매 불가 (음료 포함) · 이전 머그 리필 약 700엔</p>
+        </div>
+        <div class="chip-rail no-scrollbar" id="marketFilterRail">
+          <button type="button" data-mfilter="all" aria-pressed="true" class="route-chip btn-ui h-8 px-2.5 text-[12px]">전체 6곳</button>
+          <button type="button" data-mfilter="late" aria-pressed="false" class="route-chip btn-ui h-8 px-2.5 text-[12px]">23시 늦은 마감</button>
+          <button type="button" data-mfilter="special" aria-pressed="false" class="route-chip btn-ui h-8 px-2.5 text-[12px]">마리오·미피 현장판매</button>
+        </div>
+      </div>
+      <div id="marketMatrixGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="card p-4 space-y-3">
+        <h3 class="text-[15px] font-medium text-[var(--ink-1)] flex items-center gap-2">
+          <i data-lucide="droplets" class="w-4 h-4 text-[var(--ink-2)]" stroke-width="1.5"></i>
+          <span>캐널시티 저녁 분수 · 조명쇼 시간표</span>
+        </h3>
+        <p class="text-[12px] text-[var(--ink-3)]">B1F 선플라자 스테이지 · 2026.11.13–2027.02.28 (18:00~21:30 매 30분)</p>
+        <div class="divide-y divide-[var(--hairline)] text-[13px]">
+          <div class="py-2 flex items-center justify-between gap-2"><span class="mono font-medium text-[var(--accent)]">18:30 · 19:30 · 20:30 · 21:30</span><span class="text-[var(--ink-1)] text-right">일루미네이션 쇼 (Time To Say Goodbye)</span></div>
+          <div class="py-2 flex items-center justify-between gap-2"><span class="mono font-medium text-[var(--ink-1)]">18:00</span><span class="text-[var(--ink-2)] text-right">댄싱 워터 (Sing Sing Sing)</span></div>
+          <div class="py-2 flex items-center justify-between gap-2"><span class="mono font-medium text-[var(--ink-1)]">19:00 · 21:00</span><span class="text-[var(--ink-2)] text-right">아쿠아 파노라마 건담 스크램블 (약 10분)</span></div>
+          <div class="py-2 flex items-center justify-between gap-2"><span class="mono font-medium text-[var(--ink-1)]">20:00</span><span class="text-[var(--ink-2)] text-right">아쿠아 파노라마 이매지네이션 (약 5분)</span></div>
+        </div>
+        <div class="rounded-[8px] bg-[var(--bg)] border border-[var(--hairline)] p-2.5 text-[12px] text-[var(--ink-2)]">
+          공식 공지: 아쿠아 파노라마 일부 영상 프로젝션 장비 이상이 안내되어 있으므로 분수·조명 쇼 중심으로 관람하는 편이 좋습니다.
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h3 class="text-[15px] font-medium text-[var(--ink-1)] flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-[var(--ink-2)]" stroke-width="1.5"></i>
+          <span>결제 · 화장실 · 나카스 안전 및 숙소 복귀</span>
+        </h3>
+        <div class="space-y-2 text-[12px] sm:text-[13px] text-[var(--ink-2)] leading-relaxed">
+          <div class="rounded-[10px] border border-[var(--hairline)] bg-[var(--bg)] p-3">
+            <div class="font-medium text-[var(--ink-1)] mb-1">캐시리스 결제 주의 (PayPay 미기재)</div>
+            <p>공식 FAQ 기준 신용카드·QUICPay·au PAY·d바라이·Rakuten Pay·SUGOCA·nimoca를 지원합니다. PayPay는 공식 목록에 없으므로 트래블카드나 교통계 IC·현금을 챙기세요.</p>
+          </div>
+          <div class="rounded-[10px] border border-[var(--hairline)] bg-[var(--bg)] p-3">
+            <div class="font-medium text-[var(--ink-1)] mb-1">화장실 위치 & 나카스 호객 금지</div>
+            <p>하카타는 역 구내 및 아뮤플라자 B1F, 시청 앞 광장은 바로 옆 로손 편의점 공중화장실을 이용합니다. 나카스 밤거리 호객 행위는 후쿠오카시 조례 제63호로 금지되어 있으니 절대 따라가지 마세요.</p>
+          </div>
+          <div class="rounded-[10px] border border-[var(--accent-border)] bg-[var(--accent-soft)]/50 p-3">
+            <div class="font-medium text-[var(--ink-1)] mb-1">하카타 도큐 REI 호텔 최단 복귀 (2026 평일 심야 막차)</div>
+            <p>공항선 텐진역(210엔·5분·막차 00:39) · 아카사카역 5번(260엔·7분·막차 00:36) 또는 나나쿠마선 텐진미나미역(210엔·4분·막차 00:28) 탑승 후 하카타역 <span class="font-medium text-[var(--ink-1)]">서6 출구(西6)</span>로 나오면 도보 1분입니다. 지하철 컨택리스 1일 640엔 상한 적용.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: BUDGET, STRATEGY & CHECKLIST -->
+  <section id="panel-guide" class="hidden space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="card p-4 space-y-3">
+        <h2 class="text-[15px] font-medium text-[var(--ink-1)] flex items-center gap-2">
+          <i data-lucide="git-branch" class="w-4 h-4 text-[var(--ink-2)]" stroke-width="1.5"></i>
+          <span>하카타 → 텐진 이동 방식 선택</span>
+        </h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-movemode="walk" class="movemode-btn btn-ui min-h-[60px] p-3 rounded-[10px] border text-left">
+            <div class="text-[13px] font-medium">도보 산책 (약 20분)</div>
+            <div class="text-[12px] opacity-75 mt-0.5">0엔 · 캐널·나카스 경유</div>
+          </button>
+          <button type="button" data-movemode="airport" class="movemode-btn btn-ui min-h-[60px] p-3 rounded-[10px] border text-left">
+            <div class="text-[13px] font-medium">지하철 공항선 (5분)</div>
+            <div class="text-[12px] opacity-75 mt-0.5">210~260엔 · 귀빈관·시청·다이묘</div>
+          </button>
+          <button type="button" data-movemode="nanakuma" class="movemode-btn btn-ui min-h-[60px] p-3 rounded-[10px] border text-left">
+            <div class="text-[13px] font-medium">지하철 나나쿠마선 (2+2분)</div>
+            <div class="text-[12px] opacity-75 mt-0.5">210엔 · 캐널시티·파사주 직결</div>
+          </button>
+          <button type="button" data-movemode="bus" class="movemode-btn btn-ui min-h-[60px] p-3 rounded-[10px] border text-left">
+            <div class="text-[13px] font-medium">니시테츠 버스 (150엔)</div>
+            <div class="text-[12px] opacity-75 mt-0.5">하카타A 승강장 · 도심 균일</div>
+          </button>
+        </div>
+        <div id="moveAdviceBox" class="rounded-[10px] p-3.5 text-[13px] leading-relaxed border"></div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-[15px] font-medium text-[var(--ink-1)] flex items-center gap-2">
+            <i data-lucide="calculator" class="w-4 h-4 text-[var(--ink-2)]" stroke-width="1.5"></i>
+            <span>마켓 먹거리 · 머그 예산 계산기</span>
+          </h2>
+          <button type="button" id="resetBudgetBtn" class="btn-ui text-[12px] font-medium text-[var(--ink-3)] hover:text-[var(--ink-1)] py-1 px-1">초기화</button>
+        </div>
+        <div id="budgetRows" class="space-y-2"></div>
+        <div id="budgetResultBox" class="rounded-[10px] p-3 border bg-[var(--accent-soft)]/60 border-[var(--accent-border)]"></div>
+      </div>
+    </div>
+
+    <div class="card p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-[15px] font-medium text-[var(--ink-1)] flex items-center gap-2">
+          <i data-lucide="clipboard-check" class="w-4 h-4 text-[var(--ink-2)]" stroke-width="1.5"></i>
+          <span>크리스마스 마켓 현장 실행 체크리스트</span>
+        </h2>
+        <div class="flex items-center gap-3">
+          <span id="checklistProgress" class="mono text-[12px] font-medium text-[var(--ink-2)] bg-[var(--raised)] px-2.5 py-1 rounded-[6px]">0 / 8</span>
+          <button type="button" id="resetChecklistBtn" class="btn-ui text-[12px] font-medium text-[var(--ink-3)] hover:text-[var(--ink-1)] py-1 px-1">초기화</button>
+        </div>
+      </div>
+      <div id="checklistItems" class="space-y-2"></div>
+    </div>
+
+    <div class="card p-4 space-y-3">
+      <h3 class="text-[15px] font-medium text-[var(--ink-1)]">2026 후쿠오카 크리스마스 마켓 · 조명 연장 일정</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-[13px] text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[var(--hairline-strong)] text-[var(--ink-3)]">
+              <th class="py-2 pr-3 font-medium">장소</th>
+              <th class="py-2 pr-3 font-medium">평일 운영 (12/15~17)</th>
+              <th class="py-2 pr-3 font-medium">마켓 종료</th>
+              <th class="py-2 font-medium">조명 연장</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--hairline)] text-[var(--ink-1)]">
+            <tr><td class="py-2.5 pr-3 font-medium whitespace-nowrap">하카타역 앞 광장</td><td class="py-2.5 pr-3 mono whitespace-nowrap">16:00–23:00</td><td class="py-2.5 pr-3 mono whitespace-nowrap">12/25</td><td class="py-2.5 text-[var(--ink-2)]">2027.01.11까지 (17–23시)</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium whitespace-nowrap">나카스 조명다리</td><td class="py-2.5 pr-3 mono whitespace-nowrap">17:00–01:00</td><td class="py-2.5 pr-3 text-[var(--ink-3)]">조명 전용</td><td class="py-2.5 text-[var(--ink-2)]">2027.01.12까지</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium whitespace-nowrap">캐널시티 하카타</td><td class="py-2.5 pr-3 mono whitespace-nowrap">18:00–21:30 쇼</td><td class="py-2.5 pr-3 mono whitespace-nowrap">12/25 트리</td><td class="py-2.5 text-[var(--ink-2)]">2027.02.28까지 (10–24시)</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium whitespace-nowrap">귀빈관 · 중앙공원</td><td class="py-2.5 pr-3 mono whitespace-nowrap">17:00–22:00</td><td class="py-2.5 pr-3 mono whitespace-nowrap">12/25</td><td class="py-2.5 text-[var(--ink-2)]">조명 24시까지 · 서커스 12/19까지</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium whitespace-nowrap">텐진 시청 앞 광장</td><td class="py-2.5 pr-3 mono whitespace-nowrap">17:00–23:00</td><td class="py-2.5 pr-3 mono font-medium text-[var(--accent)] whitespace-nowrap">12/26</td><td class="py-2.5 text-[var(--ink-2)]">가장 늦게 종료 (L.O. 22:45)</td></tr>
+            <tr><td class="py-2.5 pr-3 font-medium whitespace-nowrap">파사주 · 다이묘</td><td class="py-2.5 pr-3 mono whitespace-nowrap">16–21 / 17–22</td><td class="py-2.5 pr-3 mono whitespace-nowrap">12/25</td><td class="py-2.5 text-[var(--ink-2)]">파사주 21시 가장 빠른 마감</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- MOBILE ZERO-SCROLL BOTTOM STEPPER BAR (MAP TAB ONLY) -->
+<div id="mobileStepperBar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[var(--hairline-strong)] px-3 pt-2 safe-bottom">
+  <div class="flex items-center gap-2">
+    <button type="button" id="mobPrevStepBtn" aria-label="이전 단계" class="btn-ui h-11 px-3 rounded-[10px] border border-[var(--hairline-strong)] bg-white text-[13px] font-medium text-[var(--ink-1)] inline-flex items-center justify-center gap-1 disabled:opacity-35 shrink-0">
+      <i data-lucide="chevron-left" class="w-4 h-4" stroke-width="1.5"></i><span>이전</span>
+    </button>
+    <button type="button" id="mobStepSheetBtn" class="btn-ui flex-1 min-w-0 h-11 px-2.5 rounded-[10px] bg-[var(--bg)] border border-[var(--hairline-strong)] flex items-center justify-between gap-1.5">
+      <span id="mobStepProgress" class="mono text-[12px] font-medium text-[var(--accent)] shrink-0">01 / 12</span>
+      <span id="mobStepShortTitle" class="text-[12px] font-medium text-[var(--ink-1)] truncate">단계 목록</span>
+      <i data-lucide="chevron-up" class="w-4 h-4 text-[var(--ink-3)] shrink-0" stroke-width="1.5"></i>
+    </button>
+    <button type="button" id="mobNextStepBtn" aria-label="다음 단계" class="btn-ui h-11 px-3.5 rounded-[10px] bg-[#111827] text-white text-[13px] font-medium inline-flex items-center justify-center gap-1 disabled:opacity-35 shrink-0">
+      <span>다음</span><i data-lucide="chevron-right" class="w-4 h-4" stroke-width="1.5"></i>
+    </button>
+  </div>
+</div>
+
+<!-- MOBILE SLIDE-UP ALL-STEPS BOTTOM SHEET -->
+<div id="stepSheetModal" class="hidden fixed inset-0 z-50 bg-[#0B0F17]/60 flex items-end justify-center" role="dialog" aria-modal="true" aria-label="전체 이동 단계 목록">
+  <div class="bg-white rounded-t-[20px] w-full max-w-lg max-h-[78vh] flex flex-col border-t border-[var(--hairline)] safe-bottom">
+    <div class="px-4 py-3 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="text-[15px] font-medium text-[var(--ink-1)]">전체 이동 단계</span>
+        <span id="sheetStepCount" class="mono text-[12px] text-[var(--accent)] bg-[var(--accent-soft)] px-2 py-0.5 rounded-[5px]">12단계</span>
+      </div>
+      <button type="button" id="closeStepSheetBtn" aria-label="닫기" class="btn-ui w-9 h-9 rounded-[8px] text-[var(--ink-3)] flex items-center justify-center">
+        <i data-lucide="x" class="w-5 h-5" stroke-width="1.5"></i>
+      </button>
+    </div>
+    <div id="mobileStepSheetList" class="p-3 space-y-2 overflow-y-auto"></div>
+  </div>
+</div>
+
+<!-- FULL-SCREEN PHOTO LIGHTBOX -->
+<div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-[#0B0F17]/95 flex flex-col justify-between p-4 safe-bottom" role="dialog" aria-modal="true" aria-label="영상 원본 프레임 확대 보기">
+  <div class="flex items-center justify-between text-white">
+    <div class="flex items-center gap-2 min-w-0">
+      <span id="lbCounter" class="mono text-[12px] font-medium bg-[var(--accent)] px-2.5 py-1 rounded-[6px]">01 / 34</span>
+      <span id="lbSection" class="text-[13px] text-slate-300 truncate"></span>
+    </div>
+    <button type="button" id="lbCloseBtn" aria-label="닫기" class="btn-ui w-11 h-11 rounded-[10px] bg-white/10 text-white flex items-center justify-center">
+      <i data-lucide="x" class="w-5 h-5" stroke-width="1.5"></i>
+    </button>
+  </div>
+  <div id="lbTouchArea" class="flex-1 flex items-center justify-center my-3 min-h-0 relative select-none">
+    <button type="button" id="lbPrevBtn" aria-label="이전 사진" class="btn-ui hidden sm:flex absolute left-2 z-10 w-11 h-11 rounded-[10px] bg-white/10 text-white items-center justify-center">
+      <i data-lucide="chevron-left" class="w-5 h-5" stroke-width="1.5"></i>
+    </button>
+    <img id="lbImg" alt="" class="max-h-full max-w-full object-contain rounded-[10px]" />
+    <button type="button" id="lbNextBtn" aria-label="다음 사진" class="btn-ui hidden sm:flex absolute right-2 z-10 w-11 h-11 rounded-[10px] bg-white/10 text-white items-center justify-center">
+      <i data-lucide="chevron-right" class="w-5 h-5" stroke-width="1.5"></i>
+    </button>
+  </div>
+  <div class="max-w-2xl mx-auto w-full space-y-2">
+    <div class="bg-white/10 border border-white/10 rounded-[12px] p-3 text-white text-[13px] leading-relaxed text-center">
+      <p id="lbCaption"></p>
+    </div>
+    <div class="flex sm:hidden items-center justify-between gap-2">
+      <button type="button" id="lbMobPrevBtn" class="btn-ui flex-1 h-11 rounded-[8px] bg-white/10 text-white text-[13px] font-medium">이전 사진</button>
+      <button type="button" id="lbMobNextBtn" class="btn-ui flex-1 h-11 rounded-[8px] bg-white/10 text-white text-[13px] font-medium">다음 사진</button>
+    </div>
+  </div>
+</div>
+
+<!-- OFFICIAL 2026 UPDATE MODAL -->
+<div id="alertModal" class="hidden fixed inset-0 z-50 bg-[#0B0F17]/70 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="2026년 12월 15~17일 공식 일정 변경 안내">
+  <div class="bg-white rounded-t-[20px] sm:rounded-[16px] max-w-md w-full p-5 safe-bottom space-y-4 border border-[var(--hairline)]">
+    <div class="flex items-center justify-between">
+      <h3 class="text-[16px] font-medium text-[var(--ink-1)] flex items-center gap-2">
+        <i data-lucide="alert-circle" class="w-5 h-5 text-[var(--negative)]" stroke-width="1.5"></i>
+        <span>12/15~17 공식 교차검증 핵심</span>
+      </h3>
+      <button type="button" id="closeAlertModalBtn" aria-label="닫기" class="btn-ui w-10 h-10 rounded-[8px] text-[var(--ink-3)] flex items-center justify-center">
+        <i data-lucide="x" class="w-5 h-5" stroke-width="1.5"></i>
+      </button>
+    </div>
+    <dl class="text-[13px] text-[var(--ink-2)] space-y-2.5 leading-relaxed">
+      <div class="flex justify-between gap-3 py-1.5 border-b border-[var(--hairline)]">
+        <dt class="text-[var(--ink-3)]">서커스 휴연일</dt>
+        <dd class="mono font-medium text-[var(--negative)] text-right">12/16(수) 공식 휴연</dd>
+      </div>
+      <div class="flex justify-between gap-3 py-1.5 border-b border-[var(--hairline)]">
+        <dt class="text-[var(--ink-3)]">서커스 최적일</dt>
+        <dd class="text-right font-medium text-[var(--positive)]">12/15(화) 18:15 · 20:15</dd>
+      </div>
+      <div class="flex justify-between gap-3 py-1.5 border-b border-[var(--hairline)]">
+        <dt class="text-[var(--ink-3)]">마리오·미피 머그</dt>
+        <dd class="text-right font-medium text-[var(--ink-1)]">12/12부터 현장 판매 전환</dd>
+      </div>
+      <p class="pt-1 text-[13px] text-[var(--ink-2)]">
+        12월 2일 영상 이후 공식 일정이 갱신되었습니다. 텐진 중앙공원 무료 서커스(REVERIE)는 12/16(수) 휴연이며, 12/16 저녁(비 70%)과 12/17(비 60%)은 우천 취소 가능성이 있어 12/15(화) 방문을 가장 권장합니다.
+      </p>
+    </dl>
+    <button type="button" id="confirmAlertModalBtn" class="btn-ui w-full h-11 rounded-[10px] bg-[#111827] text-white text-[14px] font-medium">확인</button>
+  </div>
+</div>
+
+<script>
+const FLOORS = {
+  full_corridor: {
+    id: 'full_corridor',
+    label: '전체 코스 (하카타 도큐 REI ~ 다이묘 3.3km)',
+    credit: 'Google Maps 한국어 실측 지도 (z15)',
+    src: 'assets/img-01-4c3a309b6e.jpg',
+    w: 1100, h: 491
+  },
+  hakata_nakasu: {
+    id: 'hakata_nakasu',
+    label: '하카타 도큐 REI · 하카타역 · 캐널시티 · 나카스',
+    credit: 'Google Maps 한국어 실측 지도 (z16)',
+    src: 'assets/img-02-af0518bc7d.jpg',
+    w: 1100, h: 539
+  },
+  tenjin_markets: {
+    id: 'tenjin_markets',
+    label: '텐진 마켓 5곳 · 귀빈관 · 중앙공원 · 시청 · 파사주 · 다이묘',
+    credit: 'Google Maps 한국어 실측 지도 (z17)',
+    src: 'assets/img-03-d2f7e3d4cb.jpg',
+    w: 1100, h: 534
+  },
+  hakata_indoor: {
+    id: 'hakata_indoor',
+    label: '하카타역 실내 구내도 (서6 출구 · 하카타구치 · 화장실)',
+    credit: '하카타역 실내 구내도 (서6 출구·아뮤플라자 화장실 실측)',
+    src: 'assets/img-04-b47f389f4a.jpg',
+    w: 1200, h: 1183
+  },
+  tenjin_indoor: {
+    id: 'tenjin_indoor',
+    label: '텐진 지하상가 공식 구내도 (동6·7 시청 / 동11 다이마루 / 16번 출구)',
+    credit: '텐진 지하상가 공식 평면도 (tenchika.com 2026)',
+    src: 'assets/img-05-e507c4bd8f.jpg',
+    w: 1100, h: 1283
+  }
+};
+
+const ROUTE_GEOMS = {"full_corridor":{"hotel->hakata_w6":{"mode":"walk","pts":[[81.0,46.2],[81.7,47.0],[82.3,48.5]]},"hakata_w6->hotel":{"mode":"walk","pts":[[82.3,48.5],[81.7,47.0],[81.0,46.2]]},"hakata_w6->hakata_plaza":{"mode":"walk","pts":[[82.3,48.5],[83.6,52.2],[84.4,55.8],[85.6,55.6]]},"hakata_plaza->hakata_w6":{"mode":"walk","pts":[[85.6,55.6],[84.4,55.8],[83.6,52.2],[82.3,48.5]]},"hotel->hakata_plaza":{"mode":"walk","pts":[[81.0,46.2],[81.7,47.0],[82.3,48.5],[83.6,52.2],[84.4,55.2],[85.6,55.6]]},"hakata_plaza->hotel":{"mode":"walk","pts":[[85.6,55.6],[84.4,55.2],[83.6,52.2],[82.3,48.5],[81.7,47.0],[81.0,46.2]]},"hakata_plaza->hakata_stn":{"mode":"walk","pts":[[85.6,55.6],[88.0,56.2],[90.6,56.8]]},"hakata_stn->hakata_plaza":{"mode":"walk","pts":[[90.6,56.8],[88.0,56.2],[85.6,55.6]]},"hakata_plaza->kushida_stn":{"mode":"walk","pts":[[85.6,55.6],[85.5,56.5],[84.2,56.5],[78.0,56.3],[72.0,55.9],[69.2,55.0],[66.2,49.2],[63.5,43.2]]},"kushida_stn->hakata_plaza":{"mode":"walk","pts":[[63.5,43.2],[66.2,49.2],[69.2,55.0],[72.0,55.9],[78.0,56.3],[84.2,56.5],[85.5,56.5],[85.6,55.6]]},"kushida_stn->canal_city":{"mode":"walk","pts":[[63.5,43.2],[64.2,44.8],[64.5,52.4],[61.6,52.8]]},"canal_city->kushida_stn":{"mode":"walk","pts":[[61.6,52.8],[64.5,52.4],[64.2,44.8],[63.5,43.2]]},"canal_city->deai_bridge":{"mode":"walk","pts":[[61.6,52.8],[60.2,52.6],[59.2,47.6],[57.0,48.4],[55.4,47.2],[52.2,41.6],[49.2,35.2],[47.4,36.6]]},"deai_bridge->canal_city":{"mode":"walk","pts":[[47.4,36.6],[49.2,35.2],[52.2,41.6],[55.4,47.2],[57.0,48.4],[59.2,47.6],[60.2,52.6],[61.6,52.8]]},"deai_bridge->kihinkan":{"mode":"walk","pts":[[47.4,36.6],[46.7,37.5],[46.0,38.4]]},"kihinkan->deai_bridge":{"mode":"walk","pts":[[46.0,38.4],[46.7,37.5],[47.4,36.6]]},"kihinkan->tenjin_park":{"mode":"walk","pts":[[46.0,38.4],[45.2,43.8],[42.2,46.8]]},"tenjin_park->kihinkan":{"mode":"walk","pts":[[42.2,46.8],[45.2,43.8],[46.0,38.4]]},"tenjin_park->city_hall":{"mode":"walk","pts":[[42.2,46.8],[40.4,51.2],[37.8,52.2]]},"city_hall->tenjin_park":{"mode":"walk","pts":[[37.8,52.2],[40.4,51.2],[42.2,46.8]]},"city_hall->passage":{"mode":"walk","pts":[[37.8,52.2],[37.2,54.0],[37.4,58.0],[38.2,58.2],[39.0,61.2]]},"passage->city_hall":{"mode":"walk","pts":[[39.0,61.2],[38.2,58.2],[37.4,58.0],[37.2,54.0],[37.8,52.2]]},"passage->tenjin_park":{"mode":"walk","pts":[[39.0,61.2],[38.6,57.8],[40.8,56.6],[40.2,47.4],[42.2,46.8]]},"tenjin_park->passage":{"mode":"walk","pts":[[42.2,46.8],[40.2,47.4],[40.8,56.6],[38.6,57.8],[39.0,61.2]]},"kihinkan->passage":{"mode":"walk","pts":[[46.0,38.4],[45.2,43.8],[44.4,52.0],[40.8,53.2],[41.6,60.8],[39.0,61.2]]},"passage->kihinkan":{"mode":"walk","pts":[[39.0,61.2],[41.6,60.8],[40.8,53.2],[44.4,52.0],[45.2,43.8],[46.0,38.4]]},"tenjin_minami->passage":{"mode":"walk","pts":[[41.3,63.8],[39.6,64.6],[39.0,61.2]]},"passage->tenjin_minami":{"mode":"walk","pts":[[39.0,61.2],[39.6,64.6],[41.3,63.8]]},"tenjin_stn->tenchika_e67":{"mode":"walk_underground","pts":[[32.1,44.8],[33.8,51.0],[35.2,50.8]]},"tenchika_e67->tenjin_stn":{"mode":"walk_underground","pts":[[35.2,50.8],[33.8,51.0],[32.1,44.8]]},"tenchika_e67->tenchika_e11":{"mode":"walk_underground","pts":[[35.2,50.8],[34.0,51.2],[36.5,60.0],[37.5,59.8]]},"tenchika_e11->tenchika_e67":{"mode":"walk_underground","pts":[[37.5,59.8],[36.5,60.0],[34.0,51.2],[35.2,50.8]]},"tenjin_stn->tenchika_e11":{"mode":"walk_underground","pts":[[32.1,44.8],[34.0,51.2],[36.5,60.0],[37.5,59.8]]},"tenchika_e11->tenjin_stn":{"mode":"walk_underground","pts":[[37.5,59.8],[36.5,60.0],[34.0,51.2],[32.1,44.8]]},"tenchika_e67->city_hall":{"mode":"walk","pts":[[35.2,50.8],[37.4,49.6],[37.8,52.2]]},"city_hall->tenchika_e67":{"mode":"walk","pts":[[37.8,52.2],[37.4,49.6],[35.2,50.8]]},"tenchika_e67->passage":{"mode":"walk","pts":[[35.2,50.8],[34.0,51.2],[36.2,59.0],[38.6,57.8],[39.0,61.2]]},"passage->tenchika_e67":{"mode":"walk","pts":[[39.0,61.2],[38.6,57.8],[36.2,59.0],[34.0,51.2],[35.2,50.8]]},"tenjin_stn->passage":{"mode":"walk","pts":[[32.1,44.8],[34.0,51.2],[36.2,59.0],[38.6,57.8],[39.0,61.2]]},"passage->tenjin_stn":{"mode":"walk","pts":[[39.0,61.2],[38.6,57.8],[36.2,59.0],[34.0,51.2],[32.1,44.8]]},"tenjin_park->tenjin_e16":{"mode":"walk","pts":[[42.2,46.8],[41.7,44.2],[41.6,42.0]]},"tenjin_e16->tenjin_park":{"mode":"walk","pts":[[41.6,42.0],[41.7,44.2],[42.2,46.8]]},"tenjin_e16->tenjin_stn":{"mode":"walk_underground","pts":[[41.6,42.0],[41.2,39.5],[36.0,42.4],[32.1,44.8]]},"tenjin_stn->tenjin_e16":{"mode":"walk_underground","pts":[[32.1,44.8],[36.0,42.4],[41.2,39.5],[41.6,42.0]]},"tenjin_e16->kihinkan":{"mode":"walk","pts":[[41.6,42.0],[43.4,39.4],[46.0,38.4]]},"kihinkan->tenjin_e16":{"mode":"walk","pts":[[46.0,38.4],[43.4,39.4],[41.6,42.0]]},"city_hall->daimyo":{"mode":"walk","pts":[[37.8,52.2],[37.4,49.6],[34.0,51.2],[29.8,51.5],[25.8,53.6],[24.0,54.4]]},"daimyo->city_hall":{"mode":"walk","pts":[[24.0,54.4],[25.8,53.6],[29.8,51.5],[34.0,51.2],[37.4,49.6],[37.8,52.2]]},"tenjin_park->daimyo":{"mode":"walk","pts":[[42.2,46.8],[40.2,47.4],[37.4,49.6],[35.2,50.8],[30.5,50.2],[24.0,54.4]]},"daimyo->tenjin_park":{"mode":"walk","pts":[[24.0,54.4],[30.5,50.2],[35.2,50.8],[37.4,49.6],[40.2,47.4],[42.2,46.8]]},"passage->daimyo":{"mode":"walk","pts":[[39.0,61.2],[38.6,57.8],[35.8,59.0],[30.5,60.8],[26.6,62.2],[25.8,53.6],[24.0,54.4]]},"daimyo->passage":{"mode":"walk","pts":[[24.0,54.4],[25.8,53.6],[26.6,62.2],[30.5,60.8],[35.8,59.0],[38.6,57.8],[39.0,61.2]]},"daimyo->akasaka_e5":{"mode":"walk","pts":[[24.0,54.4],[22.0,54.8],[21.5,53.6],[18.2,56.2],[16.2,58.0]]},"akasaka_e5->daimyo":{"mode":"walk","pts":[[16.2,58.0],[18.2,56.2],[21.5,53.6],[22.0,54.8],[24.0,54.4]]},"daimyo->akasaka_e1":{"mode":"walk","pts":[[24.0,54.4],[22.0,54.8],[21.5,53.6],[18.2,56.2],[14.0,59.0],[10.6,61.3],[10.0,60.4]]},"akasaka_e1->daimyo":{"mode":"walk","pts":[[10.0,60.4],[10.6,61.3],[14.0,59.0],[18.2,56.2],[21.5,53.6],[22.0,54.8],[24.0,54.4]]},"daimyo->akasaka_stn":{"mode":"walk","pts":[[24.0,54.4],[22.0,54.8],[21.5,53.6],[18.2,56.2],[14.0,59.0],[10.6,61.3]]},"akasaka_stn->daimyo":{"mode":"walk","pts":[[10.6,61.3],[14.0,59.0],[18.2,56.2],[21.5,53.6],[22.0,54.8],[24.0,54.4]]},"daimyo->tenjin_stn":{"mode":"walk","pts":[[24.0,54.4],[25.8,53.6],[25.0,48.0],[28.5,46.5],[32.1,44.8]]},"tenjin_stn->daimyo":{"mode":"walk","pts":[[32.1,44.8],[28.5,46.5],[25.0,48.0],[25.8,53.6],[24.0,54.4]]},"airport:hakata<->tenjin":{"mode":"subway_airport","pts":[[90.6,56.8],[90.6,54.4],[86.2,54.0],[84.5,51.8],[82.4,47.4],[80.0,41.2],[77.2,35.8],[74.0,29.2],[72.8,26.5],[71.2,22.4],[70.0,19.8],[68.0,15.6],[66.0,11.8],[64.2,9.2],[62.5,7.8],[60.8,7.5],[59.0,8.1],[57.0,9.8],[55.2,12.2],[53.8,14.8],[52.4,18.8],[51.3,24.8],[49.2,29.0],[47.2,33.4],[45.2,36.4],[42.5,38.6],[40.0,40.1],[36.0,42.4],[32.1,44.8]]},"airport:tenjin<->akasaka":{"mode":"subway_airport","pts":[[32.1,44.8],[28.0,46.8],[25.0,48.0],[23.2,51.8],[21.5,53.5],[18.0,56.2],[14.0,59.0],[10.6,61.3]]},"airport:hakata<->akasaka":{"mode":"subway_airport","pts":[[90.6,56.8],[90.6,54.4],[86.2,54.0],[84.5,51.8],[82.4,47.4],[80.0,41.2],[77.2,35.8],[74.0,29.2],[72.8,26.5],[71.2,22.4],[70.0,19.8],[68.0,15.6],[66.0,11.8],[64.2,9.2],[62.5,7.8],[60.8,7.5],[59.0,8.1],[57.0,9.8],[55.2,12.2],[53.8,14.8],[52.4,18.8],[51.3,24.8],[49.2,29.0],[47.2,33.4],[45.2,36.4],[42.5,38.6],[40.0,40.1],[36.0,42.4],[32.1,44.8],[28.0,46.8],[25.0,48.0],[23.2,51.8],[21.5,53.5],[18.0,56.2],[14.0,59.0],[10.6,61.3]]},"nanakuma:hakata<->kushida":{"mode":"subway_nanakuma","pts":[[90.6,56.8],[84.8,56.4],[78.0,56.0],[72.0,55.6],[71.1,55.3],[68.0,50.0],[65.5,45.8],[63.5,43.2]]},"nanakuma:kushida<->tenjin_minami":{"mode":"subway_nanakuma","pts":[[63.5,43.2],[62.2,42.5],[58.0,45.6],[53.0,50.5],[48.0,55.8],[44.0,60.4],[41.3,63.8]]},"nanakuma:hakata<->tenjin_minami":{"mode":"subway_nanakuma","pts":[[90.6,56.8],[84.8,56.4],[78.0,56.0],[72.0,55.6],[71.1,55.3],[68.0,50.0],[65.5,45.8],[63.5,43.2],[62.2,42.5],[58.0,45.6],[53.0,50.5],[48.0,55.8],[44.0,60.4],[41.3,63.8]]},"bus:hakata->canal->cityhall":{"mode":"bus","pts":[[84.4,55.8],[78.0,55.8],[72.0,55.5],[69.2,54.8],[66.2,49.0],[63.5,43.2],[60.6,45.2],[54.5,51.2],[47.5,58.0],[41.3,63.8],[37.8,65.8],[35.8,57.5]]},"bus:hakata->tenjin":{"mode":"bus","pts":[[84.4,55.8],[78.0,55.8],[72.0,55.5],[69.2,54.8],[66.2,49.0],[63.5,43.2],[60.6,45.2],[54.5,51.2],[47.5,58.0],[41.3,63.8],[37.8,65.8],[35.8,57.5]]},"tenchika_e11->passage":{"mode":"walk","pts":[[37.5,59.8],[38.3,60.5],[39.0,61.2]]},"passage->tenchika_e11":{"mode":"walk","pts":[[39.0,61.2],[38.3,60.5],[37.5,59.8]]},"hotel->hakata_bus_a":{"mode":"walk","pts":[[81.0,46.2],[82.3,48.5],[83.6,52.2],[84.4,55.8]]},"hotel->hakata_stn":{"mode":"walk_underground","pts":[[81.0,46.2],[83.2,47.2],[87.0,52.0],[90.6,56.8]]},"hakata_stn->hotel":{"mode":"walk_underground","pts":[[90.6,56.8],[87.0,52.0],[83.2,47.2],[81.0,46.2]]},"canal_bus->canal_city":{"mode":"walk","pts":[[60.6,45.2],[60.4,52.4],[61.6,52.8]]},"tenchika_e11->city_hall":{"mode":"walk_underground","pts":[[37.5,59.8],[36.8,55.8],[37.8,52.2]]},"city_hall->tenchika_e11":{"mode":"walk_underground","pts":[[37.8,52.2],[36.8,55.8],[37.5,59.8]]},"city_hall->tenjin_stn":{"mode":"walk_underground","pts":[[37.8,52.2],[35.2,50.8],[32.1,44.8]]},"tenjin_stn->city_hall":{"mode":"walk_underground","pts":[[32.1,44.8],[35.2,50.8],[37.8,52.2]]},"city_hall->tenjin_minami":{"mode":"walk","pts":[[37.8,52.2],[40.8,53.2],[41.6,60.8],[41.3,63.8]]},"tenjin_bus->city_hall":{"mode":"walk","pts":[[35.8,57.5],[35.6,51.8],[37.8,52.2]]}},"hakata_nakasu":{"hotel->hakata_w6":{"mode":"walk","pts":[[75.2,45.4],[76.2,46.2],[77.6,49.0]]},"hakata_w6->hotel":{"mode":"walk","pts":[[77.6,49.0],[76.2,46.2],[75.2,45.4]]},"hakata_w6->hakata_plaza":{"mode":"walk","pts":[[77.6,49.0],[79.8,55.5],[81.2,64.5],[84.0,64.2]]},"hakata_plaza->hakata_w6":{"mode":"walk","pts":[[84.0,64.2],[81.2,64.5],[79.8,55.5],[77.6,49.0]]},"hotel->hakata_plaza":{"mode":"walk","pts":[[75.2,45.4],[76.2,46.2],[77.6,49.0],[79.8,55.5],[81.2,63.8],[84.0,64.2]]},"hakata_plaza->hotel":{"mode":"walk","pts":[[84.0,64.2],[81.2,63.8],[79.8,55.5],[77.6,49.0],[76.2,46.2],[75.2,45.4]]},"hakata_plaza->hakata_bus_a":{"mode":"walk","pts":[[84.0,64.2],[81.2,64.5]]},"hakata_bus_a->hakata_plaza":{"mode":"walk","pts":[[81.2,64.5],[84.0,64.2]]},"hotel->hakata_bus_a":{"mode":"walk","pts":[[75.2,45.4],[76.2,46.2],[77.6,49.0],[79.8,55.5],[81.2,64.5]]},"hakata_bus_a->hotel":{"mode":"walk","pts":[[81.2,64.5],[79.8,55.5],[77.6,49.0],[76.2,46.2],[75.2,45.4]]},"hakata_plaza->hakata_stn":{"mode":"walk","pts":[[84.0,64.2],[87.8,64.6],[92.1,64.9]]},"hakata_stn->hakata_plaza":{"mode":"walk","pts":[[92.1,64.9],[87.8,64.6],[84.0,64.2]]},"hakata_w6->hakata_stn":{"mode":"walk","pts":[[77.6,49.0],[79.8,55.5],[81.2,64.5],[87.8,64.6],[92.1,64.9]]},"hakata_stn->hakata_w6":{"mode":"walk","pts":[[92.1,64.9],[87.8,64.6],[81.2,64.5],[79.8,55.5],[77.6,49.0]]},"hakata_plaza->kushida_stn":{"mode":"walk","pts":[[84.0,64.2],[83.8,65.3],[81.2,65.3],[70.0,65.1],[60.0,64.2],[54.5,63.2],[51.2,60.6],[47.8,53.6],[45.2,46.0],[42.6,42.2]]},"kushida_stn->hakata_plaza":{"mode":"walk","pts":[[42.6,42.2],[45.2,46.0],[47.8,53.6],[51.2,60.6],[54.5,63.2],[60.0,64.2],[70.0,65.1],[81.2,65.3],[83.8,65.3],[84.0,64.2]]},"kushida_stn->canal_city":{"mode":"walk","pts":[[42.6,42.2],[43.4,47.8],[44.5,58.8],[40.5,59.5]]},"canal_city->kushida_stn":{"mode":"walk","pts":[[40.5,59.5],[44.5,58.8],[43.4,47.8],[42.6,42.2]]},"canal_city->deai_bridge":{"mode":"walk","pts":[[40.5,59.5],[38.2,58.8],[36.2,49.2],[32.2,50.8],[29.8,49.2],[23.8,39.5],[17.8,31.2],[15.5,33.0],[13.8,34.6]]},"deai_bridge->canal_city":{"mode":"walk","pts":[[13.8,34.6],[15.5,33.0],[17.8,31.2],[23.8,39.5],[29.8,49.2],[32.2,50.8],[36.2,49.2],[38.2,58.8],[40.5,59.5]]},"deai_bridge->kihinkan":{"mode":"walk","pts":[[13.8,34.6],[12.0,36.4],[10.2,38.0]]},"kihinkan->deai_bridge":{"mode":"walk","pts":[[10.2,38.0],[12.0,36.4],[13.8,34.6]]},"airport:hakata<->tenjin":{"mode":"subway_airport","pts":[[92.1,64.9],[89.0,64.2],[86.2,60.5],[77.8,43.0],[67.5,24.5],[59.8,13.5],[53.2,0.3]],"segs":[[[92.1,64.9],[89.0,64.2],[86.2,60.5],[77.8,43.0],[67.5,24.5],[59.8,13.5],[53.2,0.3]],[[22.4,0.3],[18.8,9.2],[12.5,24.8],[6.8,32.0],[0.2,36.0]]]},"airport:hakata<->akasaka":{"mode":"subway_airport","pts":[[92.1,64.9],[89.0,64.2],[86.2,60.5],[77.8,43.0],[67.5,24.5],[59.8,13.5],[53.2,0.3]],"segs":[[[92.1,64.9],[89.0,64.2],[86.2,60.5],[77.8,43.0],[67.5,24.5],[59.8,13.5],[53.2,0.3]],[[22.4,0.3],[18.8,9.2],[12.5,24.8],[6.8,32.0],[0.2,36.0]]]},"nanakuma:hakata<->kushida":{"mode":"subway_nanakuma","pts":[[92.1,64.9],[85.0,65.8],[78.0,65.4],[70.0,64.7],[60.0,63.8],[57.5,63.3],[54.0,58.2],[50.0,53.0],[45.5,47.0],[42.6,42.2]]},"nanakuma:kushida<->tenjin_minami":{"mode":"subway_nanakuma","pts":[[42.6,42.2],[40.6,41.0],[36.0,44.3],[30.0,49.4],[24.8,54.4],[19.4,59.3],[12.0,66.4],[5.0,73.3],[1.1,78.5],[0.0,79.8]]},"nanakuma:hakata<->tenjin_minami":{"mode":"subway_nanakuma","pts":[[92.1,64.9],[85.0,65.8],[78.0,65.4],[70.0,64.7],[60.0,63.8],[57.5,63.3],[54.0,58.2],[50.0,53.0],[45.5,47.0],[42.6,42.2],[40.6,41.0],[36.0,44.3],[30.0,49.4],[24.8,54.4],[19.4,59.3],[12.0,66.4],[5.0,73.3],[1.1,78.5],[0.0,79.8]]},"bus:hakata->canal->cityhall":{"mode":"bus","pts":[[81.2,64.5],[70.0,64.5],[60.0,63.6],[54.5,62.8],[51.2,60.2],[47.2,53.2],[41.5,42.2],[36.0,44.3],[30.0,49.4],[24.8,54.4],[19.4,59.3],[12.0,66.4],[5.0,73.3],[0.0,78.2]]},"bus:hakata->tenjin":{"mode":"bus","pts":[[81.2,64.5],[70.0,64.5],[60.0,63.6],[54.5,62.8],[51.2,60.2],[47.2,53.2],[41.5,42.2],[36.0,44.3],[30.0,49.4],[24.8,54.4],[19.4,59.3],[12.0,66.4],[5.0,73.3],[0.0,78.2]]},"canal_bus->canal_city":{"mode":"walk","pts":[[38.5,45.5],[38.2,58.8],[40.5,59.5]]}},"tenjin_markets":{"tenjin_stn->tenchika_e67":{"mode":"walk_underground","pts":[[55.4,35.8],[57.2,42.5],[59.1,49.8],[60.8,50.2]]},"tenchika_e67->tenjin_stn":{"mode":"walk_underground","pts":[[60.8,50.2],[59.1,49.8],[57.2,42.5],[55.4,35.8]]},"tenchika_e67->tenchika_e11":{"mode":"walk_underground","pts":[[60.8,50.2],[59.3,50.5],[61.4,59.5],[63.6,68.0],[65.0,69.8]]},"tenchika_e11->tenchika_e67":{"mode":"walk_underground","pts":[[65.0,69.8],[63.6,68.0],[61.4,59.5],[59.3,50.5],[60.8,50.2]]},"tenjin_stn->tenchika_e11":{"mode":"walk_underground","pts":[[55.4,35.8],[57.2,42.5],[59.3,50.5],[61.4,59.5],[63.6,68.0],[65.0,69.8]]},"tenchika_e11->tenjin_stn":{"mode":"walk_underground","pts":[[65.0,69.8],[63.6,68.0],[61.4,59.5],[59.3,50.5],[57.2,42.5],[55.4,35.8]]},"tenchika_e67->city_hall":{"mode":"walk","pts":[[60.8,50.2],[64.7,47.8],[65.5,53.8],[68.0,54.0]]},"city_hall->tenchika_e67":{"mode":"walk","pts":[[68.0,54.0],[65.5,53.8],[64.7,47.8],[60.8,50.2]]},"tenchika_e67->passage":{"mode":"walk","pts":[[60.8,50.2],[59.3,50.5],[61.4,59.5],[63.3,67.6],[67.5,65.8],[68.8,72.2]]},"passage->tenchika_e67":{"mode":"walk","pts":[[68.8,72.2],[67.5,65.8],[63.3,67.6],[61.4,59.5],[59.3,50.5],[60.8,50.2]]},"tenjin_stn->passage":{"mode":"walk","pts":[[55.4,35.8],[57.2,42.5],[59.3,50.5],[61.4,59.5],[63.3,67.6],[67.5,65.8],[68.8,72.2]]},"passage->tenjin_stn":{"mode":"walk","pts":[[68.8,72.2],[67.5,65.8],[63.3,67.6],[61.4,59.5],[59.3,50.5],[57.2,42.5],[55.4,35.8]]},"tenchika_e11->passage":{"mode":"walk","pts":[[65.0,69.8],[67.0,70.8],[68.8,72.2]]},"passage->tenchika_e11":{"mode":"walk","pts":[[68.8,72.2],[67.0,70.8],[65.0,69.8]]},"passage->city_hall":{"mode":"walk","pts":[[68.8,72.2],[67.3,66.2],[66.2,66.4],[66.0,55.5],[68.0,54.0]]},"city_hall->passage":{"mode":"walk","pts":[[68.0,54.0],[66.0,55.5],[66.2,66.4],[67.3,66.2],[68.8,72.2]]},"city_hall->tenjin_park":{"mode":"walk","pts":[[68.0,54.0],[72.8,52.8],[75.8,50.5],[78.0,47.2]]},"tenjin_park->city_hall":{"mode":"walk","pts":[[78.0,47.2],[75.8,50.5],[72.8,52.8],[68.0,54.0]]},"passage->tenjin_park":{"mode":"walk","pts":[[68.8,72.2],[67.5,65.8],[74.3,62.6],[73.1,54.5],[72.4,48.0],[78.0,47.2]]},"tenjin_park->passage":{"mode":"walk","pts":[[78.0,47.2],[72.4,48.0],[73.1,54.5],[74.3,62.6],[67.5,65.8],[68.8,72.2]]},"tenjin_park->kihinkan":{"mode":"walk","pts":[[78.0,47.2],[81.6,43.8],[85.6,36.2],[86.0,29.8]]},"kihinkan->tenjin_park":{"mode":"walk","pts":[[86.0,29.8],[85.6,36.2],[81.6,43.8],[78.0,47.2]]},"kihinkan->deai_bridge":{"mode":"walk","pts":[[86.0,29.8],[87.6,28.2],[88.6,26.8],[90.3,24.3]]},"deai_bridge->kihinkan":{"mode":"walk","pts":[[90.3,24.3],[88.6,26.8],[87.6,28.2],[86.0,29.8]]},"tenjin_park->tenjin_e16":{"mode":"walk","pts":[[78.0,47.2],[78.8,42.5],[78.2,35.2],[75.5,33.8]]},"tenjin_e16->tenjin_park":{"mode":"walk","pts":[[75.5,33.8],[78.2,35.2],[78.8,42.5],[78.0,47.2]]},"tenjin_e16->tenjin_stn":{"mode":"walk_underground","pts":[[75.5,33.8],[77.2,33.2],[75.8,27.8],[65.1,32.2],[55.4,35.8]]},"tenjin_stn->tenjin_e16":{"mode":"walk_underground","pts":[[55.4,35.8],[65.1,32.2],[75.8,27.8],[77.2,33.2],[75.5,33.8]]},"tenjin_e16->kihinkan":{"mode":"walk","pts":[[75.5,33.8],[78.4,34.5],[82.6,33.1],[84.8,32.1],[86.0,29.8]]},"kihinkan->tenjin_e16":{"mode":"walk","pts":[[86.0,29.8],[84.8,32.1],[82.6,33.1],[78.4,34.5],[75.5,33.8]]},"kihinkan->passage":{"mode":"walk","pts":[[86.0,29.8],[85.6,36.2],[81.8,44.2],[81.5,54.8],[73.1,56.2],[74.8,63.8],[76.0,71.0],[68.8,72.2]]},"passage->kihinkan":{"mode":"walk","pts":[[68.8,72.2],[76.0,71.0],[74.8,63.8],[73.1,56.2],[81.5,54.8],[81.8,44.2],[85.6,36.2],[86.0,29.8]]},"tenjin_minami->passage":{"mode":"walk","pts":[[74.6,75.1],[70.5,77.6],[68.8,72.2]]},"passage->tenjin_minami":{"mode":"walk","pts":[[68.8,72.2],[70.5,77.6],[74.6,75.1]]},"tenjin_minami->city_hall":{"mode":"walk","pts":[[74.6,75.1],[76.0,71.0],[74.8,63.8],[73.1,56.2],[68.0,54.0]]},"city_hall->tenjin_minami":{"mode":"walk","pts":[[68.0,54.0],[73.1,56.2],[74.8,63.8],[76.0,71.0],[74.6,75.1]]},"city_hall->daimyo":{"mode":"walk","pts":[[68.0,54.0],[65.5,53.8],[64.7,47.8],[60.2,49.4],[54.5,50.2],[49.5,48.5],[43.2,51.5],[38.5,53.6],[38.9,56.4],[35.4,57.5]]},"daimyo->city_hall":{"mode":"walk","pts":[[35.4,57.5],[38.9,56.4],[38.5,53.6],[43.2,51.5],[49.5,48.5],[54.5,50.2],[60.2,49.4],[64.7,47.8],[65.5,53.8],[68.0,54.0]]},"tenjin_park->daimyo":{"mode":"walk","pts":[[78.0,47.2],[74.8,45.2],[71.9,44.3],[64.7,47.8],[60.8,50.2],[49.0,48.2],[39.5,53.2],[36.8,55.2],[35.4,57.5]]},"daimyo->tenjin_park":{"mode":"walk","pts":[[35.4,57.5],[36.8,55.2],[39.5,53.2],[49.0,48.2],[60.8,50.2],[64.7,47.8],[71.9,44.3],[74.8,45.2],[78.0,47.2]]},"passage->daimyo":{"mode":"walk","pts":[[68.8,72.2],[67.5,65.8],[62.6,68.0],[60.4,60.5],[53.0,63.8],[45.2,67.6],[40.3,69.8],[38.9,56.4],[35.4,57.5]]},"daimyo->passage":{"mode":"walk","pts":[[35.4,57.5],[38.9,56.4],[40.3,69.8],[45.2,67.6],[53.0,63.8],[60.4,60.5],[62.6,68.0],[67.5,65.8],[68.8,72.2]]},"daimyo->akasaka_e5":{"mode":"walk","pts":[[35.4,57.5],[31.6,58.2],[30.8,56.8],[25.0,60.0],[20.3,63.8]]},"akasaka_e5->daimyo":{"mode":"walk","pts":[[20.3,63.8],[25.0,60.0],[30.8,56.8],[31.6,58.2],[35.4,57.5]]},"daimyo->akasaka_e1":{"mode":"walk","pts":[[35.4,57.5],[31.6,58.2],[30.8,56.8],[24.0,60.4],[18.0,63.7],[11.0,67.8],[8.2,67.5]]},"akasaka_e1->daimyo":{"mode":"walk","pts":[[8.2,67.5],[11.0,67.8],[18.0,63.7],[24.0,60.4],[30.8,56.8],[31.6,58.2],[35.4,57.5]]},"daimyo->akasaka_stn":{"mode":"walk","pts":[[35.4,57.5],[31.6,58.2],[30.8,56.8],[24.0,60.4],[18.0,63.7],[9.1,68.9]]},"akasaka_stn->daimyo":{"mode":"walk","pts":[[9.1,68.9],[18.0,63.7],[24.0,60.4],[30.8,56.8],[31.6,58.2],[35.4,57.5]]},"daimyo->tenjin_stn":{"mode":"walk","pts":[[35.4,57.5],[38.9,56.4],[37.6,46.8],[40.3,45.3],[46.0,41.8],[51.0,38.6],[55.4,35.8]]},"tenjin_stn->daimyo":{"mode":"walk","pts":[[55.4,35.8],[51.0,38.6],[46.0,41.8],[40.3,45.3],[37.6,46.8],[38.9,56.4],[35.4,57.5]]},"airport:hakata<->tenjin":{"mode":"subway_airport","pts":[[89.8,0.3],[85.6,7.2],[79.2,16.5],[73.5,22.8],[67.2,28.2],[61.2,32.5],[55.4,35.8]]},"airport:tenjin<->akasaka":{"mode":"subway_airport","pts":[[55.4,35.8],[48.0,40.2],[40.5,45.2],[34.2,52.8],[27.0,59.5],[20.3,63.8],[9.1,68.9]]},"airport:hakata<->akasaka":{"mode":"subway_airport","pts":[[89.8,0.3],[85.6,7.2],[79.2,16.5],[73.5,22.8],[67.2,28.2],[61.2,32.5],[55.4,35.8],[48.0,40.2],[40.5,45.2],[34.2,52.8],[27.0,59.5],[20.3,63.8],[9.1,68.9]]},"nanakuma:kushida<->tenjin_minami":{"mode":"subway_nanakuma","pts":[[100.0,53.2],[92.5,59.2],[85.5,65.2],[79.5,70.8],[75.1,74.9]]},"nanakuma:hakata<->tenjin_minami":{"mode":"subway_nanakuma","pts":[[100.0,53.2],[92.5,59.2],[85.5,65.2],[79.5,70.8],[75.1,74.9]]},"bus:hakata->canal->cityhall":{"mode":"bus","pts":[[100.0,53.2],[92.5,59.2],[83.5,67.0],[74.6,75.1],[66.8,81.2],[63.8,70.8],[61.8,61.8]]},"bus:hakata->tenjin":{"mode":"bus","pts":[[100.0,53.2],[92.5,59.2],[83.5,67.0],[74.6,75.1],[66.8,81.2],[63.8,70.8],[61.8,61.8]]},"tenjin_bus->city_hall":{"mode":"walk","pts":[[61.8,61.8],[61.2,53.2],[68.0,54.0]]}},"hakata_indoor":{"hi_w6->hi_gate":{"mode":"walk_underground","pts":[[18.4,18.2],[18.4,26.5],[37.8,26.5],[37.8,40.3]]},"hi_gate->hi_plaza":{"mode":"walk","pts":[[37.8,40.3],[36.8,45.5]]},"hi_w6->hi_plaza":{"mode":"walk_underground","pts":[[18.4,18.2],[18.4,26.5],[35.2,26.5],[35.2,45.5],[36.8,45.5]]},"hi_plaza->hi_central":{"mode":"walk","pts":[[36.8,45.5],[44.5,45.5],[50.6,42.5],[50.6,41.2]]},"hi_w6->hi_central":{"mode":"walk_underground","pts":[[18.4,18.2],[18.4,26.5],[37.8,26.5],[37.8,40.3],[50.6,40.3],[50.6,41.2]]},"hi_central->hi_w6":{"mode":"walk_underground","pts":[[50.6,41.2],[52.0,23.0],[21.5,23.0],[18.4,18.2]]},"hi_central->hi_gate":{"mode":"walk_underground","pts":[[50.6,41.2],[44.0,41.2],[37.8,40.3]]},"hi_gate->hi_central":{"mode":"walk_underground","pts":[[37.8,40.3],[50.6,40.3],[50.6,41.2]]}},"tenjin_indoor":{"ti_subway->ti_e16":{"mode":"walk_underground","pts":[[54.5,35.4],[61.2,34.6],[71.0,34.8],[80.4,35.4],[80.4,39.8],[81.9,39.8]]},"ti_e16->ti_subway":{"mode":"walk_underground","pts":[[81.9,39.8],[80.4,39.8],[80.4,35.4],[71.0,34.8],[61.2,34.6],[54.5,35.4]]},"ti_subway->ti_east":{"mode":"walk_underground","pts":[[54.5,35.4],[47.2,37.2],[47.2,52.0],[49.8,54.5]]},"ti_east->ti_subway":{"mode":"walk_underground","pts":[[49.8,54.5],[47.2,52.0],[47.2,37.2],[54.5,35.4]]},"ti_subway->ti_e11":{"mode":"walk_underground","pts":[[54.5,35.4],[43.8,35.4],[43.8,53.2],[47.2,60.5],[50.4,66.8],[53.4,72.2],[57.6,72.2]]},"ti_e11->ti_east":{"mode":"walk_underground","pts":[[57.6,72.2],[55.2,70.0],[52.0,63.5],[49.8,58.0],[49.8,54.5]]},"ti_east->ti_cityhall":{"mode":"walk_underground","pts":[[49.8,54.5],[49.8,56.5],[63.0,56.5],[63.0,49.4],[73.5,49.4],[73.5,56.5]]}}};
+
+const NODES = {
+  // full_corridor (1100x491, pixel-grid calibrated)
+  fc_hotel: { id: 'fc_hotel', floor: 'full_corridor', x: 81.0, y: 46.2, type: 'start', name: '하카타 도큐 REI 호텔 (출발·복귀)', desc: '하카타에키마에 1-2-23. 하카타역 서6 출구 도보 1분, 하카타역 앞 광장 도보 3분 거리입니다.', photoIdx: 0, pinLabel: '도큐 REI 호텔', labelLeft: true },
+  fc_hakata: { id: 'fc_hakata', floor: 'full_corridor', x: 85.6, y: 55.6, type: 'market', name: 'JR 하카타역 앞 광장 마켓', desc: '80만 개 전구와 하카타리움(15분마다 조명쇼). 평일 16:00~23:00. 흰+연두 머그 & 마리오 머그 현장 판매(2,000엔).', photoIdx: 1, pinLabel: '하카타 광장', labelLeft: true, labelOffsetY: 20 },
+  fc_bus_a: { id: 'fc_bus_a', floor: 'full_corridor', x: 84.4, y: 55.8, type: 'way', name: '하카타역 앞 A 버스승강장', desc: '니시테츠 도심 균일 150엔 버스(캐널시티라인·Fukuoka BRT·6-1) 탑승 정류장입니다.', photoIdx: 1 },
+  fc_hakata_stn: { id: 'fc_hakata_stn', floor: 'full_corridor', x: 90.6, y: 56.8, type: 'way', name: '지하철 하카타역 (공항선·나나쿠마선)', desc: '공항선 텐진역 5분(210엔) · 나나쿠마선 구시다진자마에역 2분(210엔) 탑승역입니다.', photoIdx: 10 },
+  fc_kushida: { id: 'fc_kushida', floor: 'full_corridor', x: 63.5, y: 43.2, type: 'way', name: '구시다진자마에역 (나나쿠마선 1번 출구)', desc: '하카타역에서 도보 8분 또는 나나쿠마선 2분(210엔). 1번 출구에서 캐널시티까지 도보 2~3분입니다.', photoIdx: 7 },
+  fc_canal_bus: { id: 'fc_canal_bus', floor: 'full_corridor', x: 60.6, y: 45.2, type: 'way', name: '캐널시티 하카타 앞 버스정류장', desc: '니시테츠 버스 하차 후 남쪽 캐널시티 선플라자로 도보 2분 연결됩니다.', photoIdx: 9 },
+  fc_canal: { id: 'fc_canal', floor: 'full_corridor', x: 61.6, y: 52.8, type: 'way', name: '캐널시티 하카타 (분수쇼)', desc: '하카타역에서 도보 약 10~12분. 18:30·19:30·20:30·21:30 일루미네이션 분수쇼가 열립니다.', photoIdx: 9, pinLabel: '캐널시티' },
+  fc_deai: { id: 'fc_deai', floor: 'full_corridor', x: 47.4, y: 36.6, type: 'way', name: '나카스 조명다리 (후쿠하쿠 데아이바시)', desc: '하카타역에서 총 도보 약 20분. 나카강 일루미네이션은 01:00까지, 2027년 1월 12일까지 점등됩니다.', photoIdx: 8 },
+  fc_kihinkan: { id: 'fc_kihinkan', floor: 'full_corridor', x: 46.0, y: 38.4, type: 'market', name: '귀빈관 앞 광장 (산타 마켓)', desc: '1910년 국가 중요문화재 앞 산타 인형 100여 개. 평일 17:00~22:00(조명 24시). 짙은 초록+금색 종 머그.', photoIdx: 12, pinLabel: '귀빈관 산타' },
+  fc_central: { id: 'fc_central', floor: 'full_corridor', x: 42.2, y: 46.8, type: 'market', name: '텐진 중앙공원 (빛의 숲·서커스)', desc: '대형 트리와 무료 공중 서커스(18:15·20:15, 12/16 수 휴연). 흰+파란 나무 머그.', photoIdx: 17, pinLabel: '중앙공원·서커스' },
+  fc_tenjin_e16: { id: 'fc_tenjin_e16', floor: 'full_corridor', x: 41.6, y: 42.0, type: 'way', name: '텐진역 16번 출구 (아크로스 후쿠오카)', desc: '귀빈관 앞 산타 마켓·텐진 중앙공원 최단 출구(도보 3~4분)입니다.', photoIdx: 11 },
+  fc_tenjin_stn: { id: 'fc_tenjin_stn', floor: 'full_corridor', x: 32.1, y: 44.8, type: 'way', name: '지하철 공항선 텐진역', desc: '하카타역에서 공항선 5분(210엔 · 평일 막차 00:39). 텐진 지하상가 및 16번·동6·7·동11 출구와 직결됩니다.', photoIdx: 10, pinLabel: '공항선 텐진역', labelLeft: true },
+  fc_tenchika_e11: { id: 'fc_tenchika_e11', floor: 'full_corridor', x: 37.5, y: 59.8, type: 'way', name: '텐진 지하상가 동10·11 출구 (다이마루 직결)', desc: '공항선 텐진역에서 텐진 지하상가를 따라 파사주 광장으로 직결되는 출구입니다.', photoIdx: 25 },
+  fc_cityhall: { id: 'fc_cityhall', floor: 'full_corridor', x: 37.8, y: 52.2, type: 'market', name: '후쿠오카 시청 앞 후레아이 광장', desc: '독일 자이펜 빛의 아치. 평일 17:00~23:00(12/26 종료). 분홍 머그 & 미피 머그 현장 판매.', photoIdx: 22, pinLabel: '시청 앞 광장', labelLeft: true, labelOffsetY: -6 },
+  fc_bus_tenjin: { id: 'fc_bus_tenjin', floor: 'full_corridor', x: 35.8, y: 57.5, type: 'way', name: '텐진·시청 서편 버스정류장', desc: '와타나베도리 버스 하차 지점입니다.', photoIdx: 22 },
+  fc_passage: { id: 'fc_passage', floor: 'full_corridor', x: 39.0, y: 61.2, type: 'market', name: '파사주 광장 (다이마루 엘가라 1F)', desc: '지붕이 있어 우천 시 쾌적. 평일 16:00~21:00(가장 빠른 마감)이므로 서커스 전에 먼저 방문하세요.', photoIdx: 25, pinLabel: '파사주 (21시)', labelLeft: true, labelOffsetY: 20 },
+  fc_tminami: { id: 'fc_tminami', floor: 'full_corridor', x: 41.3, y: 63.8, type: 'way', name: '지하철 나나쿠마선 텐진미나미역', desc: '하카타역에서 4분(210엔 · 막차 00:28). 3번 출구 파사주 광장 1분 · 5번 출구 시청 앞·중앙공원 방면입니다.', photoIdx: 25 },
+  fc_daimyo: { id: 'fc_daimyo', floor: 'full_corridor', x: 24.0, y: 54.4, type: 'market', name: '후쿠오카 다이묘 가든시티', desc: '달 모양 심볼 게이트와 11m 트리. 평일 17:00~22:00. 노란색 머그. 텐진역 2번 출구 2~3분 · 아카사카역 5번 출구 3분.', photoIdx: 28, pinLabel: '다이묘 가든시티', labelLeft: true, labelOffsetY: -22 },
+  fc_akasaka: { id: 'fc_akasaka', floor: 'full_corridor', x: 16.2, y: 58.0, type: 'way', name: '아카사카역 5번 출구 (공항선 복귀)', desc: '다이묘 가든시티 도보 3분(막차 00:36 · 260엔). 50엔 절약하려면 동쪽 텐진역 2번 출구(도보 2~3분 · 210엔)를 이용하세요.', photoIdx: 26 },
+
+  // hakata_nakasu (1100x539, pixel-grid calibrated)
+  hn_hotel: { id: 'hn_hotel', floor: 'hakata_nakasu', x: 75.2, y: 45.4, type: 'start', name: '하카타 도큐 REI 호텔 (출발·복귀)', desc: '정문에서 남쪽 하카타역 앞 광장까지 도보 3분(서6 출구 1분)으로 바로 마켓 일정을 시작합니다.', photoIdx: 0, pinLabel: '도큐 REI 호텔', labelLeft: true },
+  hn_w6: { id: 'hn_w6', floor: 'hakata_nakasu', x: 77.6, y: 49.0, type: 'way', name: '하카타역 서6 출구 (숙소 도보 1분)', desc: '지하철 공항선·나나쿠마선 이용 시 호텔과 가장 가까운 지하 직결 출구입니다.', photoIdx: 10 },
+  hn_bus_a: { id: 'hn_bus_a', floor: 'hakata_nakasu', x: 81.2, y: 64.5, type: 'way', name: '하카타역 앞 A 버스승강장 (도심 150엔)', desc: '캐널시티라인·Fukuoka BRT·6-1번 탑승 위치. IC카드 전 노선 가능(신용카드 터치는 BRT·특쾌 일부만 지원).', photoIdx: 1, pinLabel: '하카타A 버스', labelLeft: true },
+  hn_plaza: { id: 'hn_plaza', floor: 'hakata_nakasu', x: 84.0, y: 64.2, type: 'market', name: 'JR 하카타역 앞 광장 마켓', desc: '17:00 점등과 함께 핫와인(1,200엔)·하카타리움 15분 간격 조명쇼를 즐깁니다. 빌딩풍이 강해 방풍 외투를 챙기세요.', photoIdx: 1, pinLabel: '하카타 광장' },
+  hn_hakata_stn: { id: 'hn_hakata_stn', floor: 'hakata_nakasu', x: 92.1, y: 64.9, type: 'way', name: '지하철 하카타역 (공항선·나나쿠마선)', desc: '공항선 텐진역 5분(210엔) · 나나쿠마선 구시다진자마에역 2분(210엔) 승강장입니다.', photoIdx: 10 },
+  hn_kushida: { id: 'hn_kushida', floor: 'hakata_nakasu', x: 42.6, y: 42.2, type: 'way', name: '구시다진자마에역 (나나쿠마선 1번 출구)', desc: '도보 시 하카타에키마에도리 8분 직진 후 좌회전(남쪽), 나나쿠마선 이용 시 하카타에서 2분(210엔) 하차 후 1번 출구로 캐널시티까지 2~3분입니다.', photoIdx: 7, pinLabel: '구시다진자마에역' },
+  hn_canal_bus: { id: 'hn_canal_bus', floor: 'hakata_nakasu', x: 38.5, y: 45.5, type: 'way', name: '캐널시티 하카타 앞 버스정류장', desc: '고쿠타이도로 버스 하차 후 남쪽 캐널시티 선플라자로 도보 2분 이동합니다.', photoIdx: 9 },
+  hn_canal: { id: 'hn_canal', floor: 'hakata_nakasu', x: 40.5, y: 59.5, type: 'way', name: '캐널시티 하카타 (B1F 선플라자)', desc: '18:30·19:30·20:30·21:30 일루미네이션 분수쇼 관람 후 서쪽 나카강 강변길로 빠져 나카스 조명다리로 이동합니다.', photoIdx: 9, pinLabel: '캐널시티 분수쇼' },
+  hn_deai: { id: 'hn_deai', floor: 'hakata_nakasu', x: 13.8, y: 34.6, type: 'way', name: '나카스 조명다리 (후쿠하쿠 데아이바시)', desc: '나카강 야경과 일루미네이션 다리를 건너면 바로 귀빈관 앞 산타 마켓입니다.', photoIdx: 8, pinLabel: '나카스 조명다리' },
+  hn_kihinkan: { id: 'hn_kihinkan', floor: 'hakata_nakasu', x: 10.2, y: 38.0, type: 'market', name: '귀빈관 앞 광장 (산타 마켓)', desc: '다리를 건너자마자 100여 개의 산타 인형과 1910년 귀빈관 건물이 반겨줍니다.', photoIdx: 12 },
+
+  // tenjin_markets (1100x534, pixel-grid calibrated)
+  tm_deai: { id: 'tm_deai', floor: 'tenjin_markets', x: 90.3, y: 24.3, type: 'way', name: '나카스 조명다리 (후쿠하쿠 데아이바시)', desc: '나카스와 텐진 귀빈관 광장을 잇는 일루미네이션 보행교입니다.', photoIdx: 11 },
+  tm_kihinkan: { id: 'tm_kihinkan', floor: 'tenjin_markets', x: 86.0, y: 29.8, type: 'market', name: '귀빈관 앞 광장 (FESTA de SANTA)', desc: '산타 100여 개·짙은 초록+금색 종 머그. 평일 17:00~22:00(L.O. 21:45), 조명 24:00까지.', photoIdx: 12, pinLabel: '귀빈관 산타' },
+  tm_park: { id: 'tm_park', floor: 'tenjin_markets', x: 78.0, y: 47.2, type: 'market', name: '텐진 중앙공원 (빛의 숲 · 무료 서커스)', desc: '대형 트리·하트 포토스팟·무료 서커스(18:15·20:15, 12/16 수 휴연). 공원 산책로로 귀빈관·아크로스와 직결됩니다.', photoIdx: 17, pinLabel: '중앙공원 서커스' },
+  tm_e16: { id: 'tm_e16', floor: 'tenjin_markets', x: 75.5, y: 33.8, type: 'way', name: '텐진역 16번 출구 (아크로스 후쿠오카)', desc: '중앙공원·귀빈관에서 공항선 텐진역으로 연결되는 최단 동쪽 출구(도보 3~4분)입니다.', photoIdx: 11, pinLabel: '16번 출구', labelLeft: true },
+  tm_tenjin_stn: { id: 'tm_tenjin_stn', floor: 'tenjin_markets', x: 55.4, y: 35.8, type: 'way', name: '지하철 공항선 텐진역', desc: '하카타역에서 공항선 5분(210엔 · 막차 00:39). 남쪽 텐진 지하상가(동6·7 시청 앞 · 동11 파사주)와 직결됩니다.', photoIdx: 10, pinLabel: '공항선 텐진역', labelLeft: true },
+  tm_tenchika: { id: 'tm_tenchika', floor: 'tenjin_markets', x: 60.8, y: 50.2, type: 'way', name: '텐진 지하상가 동6·7 출구', desc: '시청 앞 후레아이 광장과 공항선 텐진역을 비 맞지 않고 잇는 지하상가 출구입니다.', photoIdx: 21 },
+  tm_e11: { id: 'tm_e11', floor: 'tenjin_markets', x: 65.0, y: 69.8, type: 'way', name: '텐진 지하상가 동10·11 출구 (다이마루 직결)', desc: '공항선 텐진역에서 지하상가를 따라 남쪽으로 직진하면 비를 피하며 파사주 광장으로 바로 올라옵니다.', photoIdx: 25 },
+  tm_bus_stop: { id: 'tm_bus_stop', floor: 'tenjin_markets', x: 61.8, y: 61.8, type: 'way', name: '텐진·후쿠오카시청 서편 버스정류장', desc: '와타나베도리 버스 하차 후 동쪽 후레아이 광장으로 도보 2분 연결됩니다.', photoIdx: 22 },
+  tm_cityhall: { id: 'tm_cityhall', floor: 'tenjin_markets', x: 68.0, y: 54.0, type: 'market', name: '후쿠오카 시청 앞 후레아이 광장', desc: '독일 자이펜 빛의 아치·분홍 머그 & 미피 머그 현장 판매. 평일 17:00~23:00(12/26까지). 옆 로손 화장실.', photoIdx: 22, pinLabel: '시청 앞 (23시)', labelOffsetY: 18 },
+  tm_passage: { id: 'tm_passage', floor: 'tenjin_markets', x: 68.8, y: 72.2, type: 'market', name: '파사주 광장 (다이마루 엘가라 Passage St)', desc: '다이마루와 엘가라 사이 아트리움 광장. 평일 16:00~21:00 가장 일찍 마감하므로 초반에 방문하세요.', photoIdx: 25, pinLabel: '파사주 (21시 마감)', labelLeft: true, labelOffsetY: 14 },
+  tm_tminami: { id: 'tm_tminami', floor: 'tenjin_markets', x: 74.6, y: 75.1, type: 'way', name: '텐진미나미역 3번 출구 (나나쿠마선)', desc: '파사주 광장 도보 1분. 나나쿠마선으로 구시다진자마에역(2분)·하카타역(4분·210엔·막차 00:28) 직행.', photoIdx: 25, pinLabel: '텐진미나미역', labelOffsetY: 10 },
+  tm_daimyo: { id: 'tm_daimyo', floor: 'tenjin_markets', x: 35.4, y: 57.5, type: 'market', name: '후쿠오카 다이묘 가든시티', desc: '달 모양 게이트·11m 트리·노란 머그. 평일 17:00~22:00. 텐진역 2번 출구 2~3분 · 아카사카역 5번 출구 3분.', photoIdx: 28, pinLabel: '다이묘 가든시티', labelLeft: true },
+  tm_akasaka: { id: 'tm_akasaka', floor: 'tenjin_markets', x: 20.3, y: 63.8, type: 'way', name: '아카사카역 5번 출구 (공항선 복귀)', desc: '다이묘 가든시티에서 도보 3분(260엔 · 7분 · 평일 막차 00:36). 동쪽 텐진역 2번 출구 이용 시 210엔입니다.', photoIdx: 26, pinLabel: '아카사카역 5번', labelLeft: true },
+
+  // hakata_indoor (1200x1183, floorplan verified)
+  hi_w6: { id: 'hi_w6', floor: 'hakata_indoor', x: 18.4, y: 18.2, type: 'start', name: '하카타역 서6 출구 (도큐 REI 도보 1분)', desc: '하카타 도큐 REI 호텔 최단 출구입니다. 지하 통로로 비·바람을 피해 역 내부와 직결됩니다.', photoIdx: 10, pinLabel: '서6 출구 (숙소 1분)' },
+  hi_gate: { id: 'hi_gate', floor: 'hakata_indoor', x: 37.8, y: 40.3, type: 'way', name: '서쪽 하카타구치 (Hakata Gate)', desc: '하카타역 앞 광장 크리스마스 마켓으로 바로 연결되는 정면 출구입니다.', photoIdx: 0, pinLabel: '하카타구치 지상' },
+  hi_plaza: { id: 'hi_plaza', floor: 'hakata_indoor', x: 36.8, y: 45.5, type: 'market', name: 'JR 하카타역 앞 광장 마켓', desc: '하카타구치로 나오자마자 펼쳐지는 80만 전구 크리스마스 마켓입니다.', photoIdx: 2, pinLabel: '하카타 광장 마켓' },
+  hi_restroom: { id: 'hi_restroom', floor: 'hakata_indoor', x: 59.0, y: 31.8, type: 'way', name: '아뮤플라자 · 북쪽 개찰구 화장실', desc: '하카타 마켓 이용 시 공식 추천 화장실(역 구내·아뮤플라자 B1F) 위치입니다.', photoIdx: 32, pinLabel: '추천 화장실' },
+  hi_central: { id: 'hi_central', floor: 'hakata_indoor', x: 50.6, y: 41.2, type: 'way', name: '지하철 승강장 연결 (4 Central 에스컬레이터)', desc: '공항선(텐진 5분·210엔) 및 나나쿠마선(구시다 2분·텐진미나미 4분·210엔) 연결 통로입니다.', photoIdx: 10, pinLabel: '지하철 연결통로' },
+
+  // tenjin_indoor (1100x1283, floorplan verified)
+  ti_subway: { id: 'ti_subway', floor: 'tenjin_indoor', x: 54.5, y: 35.4, type: 'start', name: '지하철 공항선 텐진역 개찰구', desc: '하카타역에서 5분(210엔). 텐진 지하상가 및 아크로스 16번 출구 통로와 직결됩니다.', photoIdx: 10, pinLabel: '공항선 텐진역' },
+  ti_e16: { id: 'ti_e16', floor: 'tenjin_indoor', x: 81.9, y: 39.8, type: 'way', name: '텐진역 16번 출구 (아크로스 방면)', desc: '귀빈관 앞 산타 마켓·텐진 중앙공원으로 연결되는 최단 동쪽 출구(도보 3~4분)입니다.', photoIdx: 11, pinLabel: '16번 출구 (중앙공원)' },
+  ti_east: { id: 'ti_east', floor: 'tenjin_indoor', x: 49.8, y: 54.5, type: 'way', name: '텐진 지하상가 동6·동7 출구', desc: '올라오면 바로 후쿠오카 시청 앞 후레아이 광장입니다.', photoIdx: 21, pinLabel: '동6·7 (시청 앞)' },
+  ti_cityhall: { id: 'ti_cityhall', floor: 'tenjin_indoor', x: 73.5, y: 56.5, type: 'market', name: '후쿠오카 시청 앞 후레아이 광장', desc: '동6·7 출구 바로 앞. 옆 로손 편의점에 공중화장실이 있습니다.', photoIdx: 22 },
+  ti_e11: { id: 'ti_e11', floor: 'tenjin_indoor', x: 57.6, y: 72.2, type: 'way', name: '텐진 지하상가 동11 출구 (다이마루 직결)', desc: '비가 와도 젖지 않고 다이마루 백화점·엘가라 파사주 광장으로 직결됩니다.', photoIdx: 25, pinLabel: '동11 (파사주 직결)' },
+  ti_passage: { id: 'ti_passage', floor: 'tenjin_indoor', x: 64.8, y: 74.8, type: 'market', name: '다이마루 엘가라 파사주 광장', desc: '지붕이 있는 아트리움 광장(21:00 마감).', photoIdx: 25, pinLabel: '파사주 광장' },
+  ti_tminami: { id: 'ti_tminami', floor: 'tenjin_indoor', x: 71.0, y: 78.8, type: 'way', name: '텐진미나미역 (3·4번 출구)', desc: '나나쿠마선 탑승 시 하카타역·구시다진자마에역으로 이동할 수 있습니다.', photoIdx: 25 }
+};
+
+const VIDEO_FRAMES = [
+  { id: 1, ts: '00:05', sec: 'hakata', secLabel: '하카타역 앞 광장', src: 'assets/img-06-64bb467606.jpg', caption: 'JR 하카타역 앞 푸른 일루미네이션과 크리스마스 마켓 전경' },
+  { id: 2, ts: '00:31', sec: 'hakata', secLabel: '하카타역 앞 광장', src: 'assets/img-07-ab93d2e74b.jpg', caption: '하카타역 앞 빛 오브제 하카타리움 (15분마다 음악 조명쇼)' },
+  { id: 3, ts: '00:38', sec: 'hakata', secLabel: '하카타역 앞 광장', src: 'assets/img-08-5754f2334a.jpg', caption: '80만 개 전구로 빛나는 하카타역 광장 일루미네이션 거리' },
+  { id: 4, ts: '00:46', sec: 'hakata', secLabel: '하카타역 앞 광장', src: 'assets/img-09-88e08ee37b.jpg', caption: '하카타역 앞 광장에 줄지어 선 하얀 목조 오두막 마켓 상점들' },
+  { id: 5, ts: '01:10', sec: 'hakata', secLabel: '하카타역 앞 광장', src: 'assets/img-10-605d17abcc.jpg', caption: '1,200엔 핫와인 메뉴판과 하카타 한정 머그컵' },
+  { id: 6, ts: '01:16', sec: 'hakata', secLabel: '하카타역 앞 광장', src: 'assets/img-11-87debfabd2.jpg', caption: '하카타 한정 머그(흰 바탕 연두 무늬) · 마리오 머그는 12/12부터 현장 판매(2,000엔)' },
+  { id: 7, ts: '01:28', sec: 'hakata', secLabel: '하카타역 앞 광장', src: 'assets/img-12-ae7937cac4.jpg', caption: '하카타 마켓 먹거리 가격표 (소시지 세트 2,000엔 · 피자 1,500~2,400엔)' },
+  { id: 8, ts: '02:02', sec: 'walk', secLabel: '하카타→나카스 도보', src: 'assets/img-13-196aa01368.jpg', caption: '하카타 출구 정면 큰길 직진(약 8분) 도보 루트 안내 지도' },
+  { id: 9, ts: '02:16', sec: 'walk', secLabel: '하카타→나카스 도보', src: 'assets/img-14-21425067a8.jpg', caption: '구시다진자마에역~나카강 조명 다리까지 총 20분 도보 루트 지도' },
+  { id: 10, ts: '02:22', sec: 'walk', secLabel: '하카타→나카스 도보', src: 'assets/img-15-bff4826ea0.jpg', caption: '캐널시티 분수 조명쇼 안내 (18:30·19:30·20:30·21:30, 11/13~2/28)' },
+  { id: 11, ts: '02:28', sec: 'walk', secLabel: '하카타→나카스 도보', src: 'assets/img-16-f765579981.jpg', caption: '도보 대신 지하철 이동 안내 (하카타→텐진 5분·210엔, 컨택리스 1일 640엔 상한)' },
+  { id: 12, ts: '02:37', sec: 'kihinkan', secLabel: '귀빈관 앞 (산타)', src: 'assets/img-17-4123d4bbaf.jpg', caption: '나카스 조명 다리에서 귀빈관 앞 산타 마켓(FESTA de SANTA) 가는 지도' },
+  { id: 13, ts: '02:43', sec: 'kihinkan', secLabel: '귀빈관 앞 (산타)', src: 'assets/img-18-94cbd7998c.jpg', caption: '1910년 건립 국가 중요문화재 옛 공회당 귀빈관과 100여 개의 산타 인형' },
+  { id: 14, ts: '02:51', sec: 'kihinkan', secLabel: '귀빈관 앞 (산타)', src: 'assets/img-19-cfde5deb87.jpg', caption: '귀빈관 앞 2026 한정 머그컵 (짙은 초록 바탕 · 금색 종 무늬)' },
+  { id: 15, ts: '02:58', sec: 'kihinkan', secLabel: '귀빈관 앞 (산타)', src: 'assets/img-20-0f55cf8931.jpg', caption: '귀빈관 앞 마켓 운영 시간 (평일 17~22시 · 주말 12~22시, 조명 자정까지)' },
+  { id: 16, ts: '03:12', sec: 'central', secLabel: '중앙공원 · 서커스', src: 'assets/img-21-0a0efefc19.jpg', caption: '텐진 중앙공원 빛의 숲 대형 크리스마스 트리와 야외 광장' },
+  { id: 17, ts: '03:18', sec: 'central', secLabel: '중앙공원 · 서커스', src: 'assets/img-22-f0ea22f178.jpg', caption: '빛의 숲 포토스팟 (커다란 하트 · 산타 열차 · 호두까기 인형 · 하늘을 나는 산타)' },
+  { id: 18, ts: '03:33', sec: 'central', secLabel: '중앙공원 · 서커스', src: 'assets/img-23-1d6cca9e01.jpg', caption: '텐진 중앙공원 특설 무대 무료 공중 서커스 REVERIE 공연 장면' },
+  { id: 19, ts: '03:56', sec: 'central', secLabel: '중앙공원 · 서커스', src: 'assets/img-24-29d36da38b.jpg', caption: '무료 서커스 일정 (18:15·20:15, 공식 업데이트: 12/16 수 휴연 · 12/15 화·17 목 공연)' },
+  { id: 20, ts: '04:05', sec: 'central', secLabel: '중앙공원 · 서커스', src: 'assets/img-25-f9d5fdc0dd.jpg', caption: '5개국 곡예사의 야간 공중 실크 아크로바틱 하이라이트' },
+  { id: 21, ts: '04:25', sec: 'central', secLabel: '중앙공원 · 서커스', src: 'assets/img-26-82b5810af0.jpg', caption: '텐진 중앙공원 2026 한정 머그컵 (흰 바탕 · 파란 나무 무늬)' },
+  { id: 22, ts: '04:41', sec: 'cityhall', secLabel: '텐진 시청 앞 광장', src: 'assets/img-27-325967f9ec.jpg', caption: '텐진 중앙공원에서 시청 앞 광장 도보 4분 (지하상가 동 6·7번 출구 바로)' },
+  { id: 23, ts: '04:48', sec: 'cityhall', secLabel: '텐진 시청 앞 광장', src: 'assets/img-28-aaf61b0b7d.jpg', caption: '텐진 시청 앞 광장 하늘을 수놓은 방사형 캐노피 조명과 중앙 타워' },
+  { id: 24, ts: '04:56', sec: 'cityhall', secLabel: '텐진 시청 앞 광장', src: 'assets/img-29-ee229df3ab.jpg', caption: '독일 자이펜 마을 전통 장식에서 유래한 빛의 아치와 라이브 무대' },
+  { id: 25, ts: '05:04', sec: 'cityhall', secLabel: '텐진 시청 앞 광장', src: 'assets/img-30-575eada5a9.jpg', caption: '시청 앞 광장 2026 한정 분홍색 머그 (12/26 종료 · 미피 머그도 현장 판매)' },
+  { id: 26, ts: '05:32', sec: 'passage_daimyo', secLabel: '파사주 · 다이묘', src: 'assets/img-31-9226e03a5d.jpg', caption: '파사주 광장 (다이마루 엘가라 1층, 텐진미나미역 3·4번, 21시 가장 빠른 마감)' },
+  { id: 27, ts: '05:44', sec: 'passage_daimyo', secLabel: '파사주 · 다이묘', src: 'assets/img-32-469b10c60b.jpg', caption: '다이묘 가든시티 가는 법 (파사주 도보 11분 · 공식 최단 텐진역 2번 2~3분 · 아카사카역 5번 3분)' },
+  { id: 28, ts: '05:53', sec: 'passage_daimyo', secLabel: '파사주 · 다이묘', src: 'assets/img-33-15fbd5a5ea.jpg', caption: '다이묘 가든시티 2026 한정 노란색 머그컵과 크리스마스 마켓 분위기' },
+  { id: 29, ts: '06:00', sec: 'passage_daimyo', secLabel: '파사주 · 다이묘', src: 'assets/img-34-dad7c1596c.jpg', caption: '다이묘 가든시티 광장 중앙의 11m 트리와 목조 부스 야경' },
+  { id: 30, ts: '06:28', sec: 'tips', secLabel: '코스 · 팁 · 한 장 정리', src: 'assets/img-35-ecd1c7e5cd.jpg', caption: '하카타~다이묘 3.3km(도보 41분) 17:00~21:30 하룻밤 추천 순서 전체 동선 지도' },
+  { id: 31, ts: '06:56', sec: 'tips', secLabel: '코스 · 팁 · 한 장 정리', src: 'assets/img-36-e910764f37.jpg', caption: '평일에는 16~17시 저녁부터 개장 (12/15~17 전 일정 평일 시간 적용)' },
+  { id: 32, ts: '07:08', sec: 'tips', secLabel: '코스 · 팁 · 한 장 정리', src: 'assets/img-37-53ae4254d6.jpg', caption: '12월 옷차림 팁 (12/15~17 저녁 8~12도, 빌딩풍 대비 방풍 외투·접이식 우산)' },
+  { id: 33, ts: '07:39', sec: 'tips', secLabel: '코스 · 팁 · 한 장 정리', src: 'assets/img-38-6086c34238.jpg', caption: '화장실 위치 안내 (하카타역 구내·아뮤플라자 B1, 시청 앞은 바로 옆 로손)' },
+  { id: 34, ts: '07:47', sec: 'tips', secLabel: '코스 · 팁 · 한 장 정리', src: 'assets/img-39-d469263d6b.jpg', caption: '후쿠오카 크리스마스 마켓 2026 한 장 정리 요약표 (6곳 출구·시간·종료일·머그)' }
+];
+
+const TIMELINE_SIM_STEPS = [
+  { step: 1, time: '16:55', title: '하카타 도큐 REI 호텔 출발', desc: '정문에서 남쪽 JR 하카타역 앞 광장까지 도보 3분 이동해 17:00 점등에 맞춥니다.', photoIdx: 0 },
+  { step: 2, time: '17:00', title: '하카타역 앞 광장 · 하카타리움 & 핫와인', desc: '15분마다 열리는 하카타리움 조명쇼와 핫와인(1,200엔)·마리오 핫초코(2,000엔 현장판매)를 즐깁니다.', photoIdx: 1 },
+  { step: 3, time: '18:10', title: '하카타에키마에도리 직진 → 구시다진자마에역', desc: '하카타 출구 정면 큰길을 따라 8분 직진한 뒤 구시다진자마에역 앞에서 남쪽으로 좌회전합니다.', photoIdx: 7 },
+  { step: 4, time: '18:30', title: '캐널시티 하카타 분수 조명쇼 관람', desc: 'B1F 선플라자에서 18:30 일루미네이션 분수쇼(Time To Say Goodbye) 관람 후 서쪽 출구로 나갑니다.', photoIdx: 9 },
+  { step: 5, time: '19:00', title: '나카스 조명다리 · 귀빈관 산타 마켓', desc: '후쿠하쿠 데아이바시를 건너 100여 개의 산타 인형과 1910년 귀빈관 야경을 감상합니다.', photoIdx: 12 },
+  { step: 6, time: '19:30', title: '파사주 광장 선제 방문 (21:00 최단 마감)', desc: '시야쿠쇼 거리를 따라 남하해 가장 일찍 닫는 다이마루 엘가라 파사주 광장을 먼저 둘러봅니다.', photoIdx: 25 },
+  { step: 7, time: '19:50', title: '후쿠오카 시청 앞 광장 (23:00 마감)', desc: '후레아이 거리로 북상해 독일 자이펜 빛의 아치·미피/분홍 머그를 확인합니다(옆 로손 화장실).', photoIdx: 22 },
+  { step: 8, time: '20:15', title: '텐진 중앙공원 무료 공중 서커스 (REVERIE)', desc: '20:15~20:45 공중 아크로바틱 관람(12/15 화 최적 · 12/16 수 휴연 주의). 10분 전 도착을 권장합니다.', photoIdx: 17 },
+  { step: 9, time: '20:55', title: '아크로스 앞 텐진역 16번 출구 진입', desc: '공원 북서쪽 바로 앞 16번 출구로 내려가 역주행 없이 공항선 텐진역 개찰구로 직결합니다.', photoIdx: 11 },
+  { step: 10, time: '21:15', title: '공항선 복귀 → 서6 출구 도큐 REI 도착', desc: '텐진역에서 공항선 5분(210엔) 탑승 후 하카타역 서6 출구로 올라와 도보 1분 만에 귀가합니다.', photoIdx: 10 }
+];
+
+const DAY_STRATEGIES = [
+  {
+    id: 'dec15', date: '2026-12-15 (화)', badge: '가장 추천', tone: 'pos',
+    circus: '서커스 정상 공연 (18:15 · 20:15)',
+    weather: '저녁 흐림 11–12°C · 강수 20–40%',
+    tip: '서커스가 열리고 저녁 비 확률이 가장 낮은 최적의 날입니다. 17:00 하카타 → 18:30 캐널시티 → 19:00 귀빈관 → 19:40 파사주 → 20:15 서커스 → 21:30 시청 앞 풀코스를 권장합니다.'
+  },
+  {
+    id: 'dec16', date: '2026-12-16 (수)', badge: '서커스 휴연 · 비', tone: 'neg',
+    circus: '무료 서커스 공식 휴연 (休演)',
+    weather: '저녁 18시경 비 70% · 9–13°C',
+    tip: '공식 일정상 12/16(수)은 서커스 휴연일이며 저녁 비 예보가 있습니다. 도보 대신 지하철(5분·210엔) + 텐진 지하상가 + 지붕 있는 파사주 광장 위주로 동선을 짜세요.'
+  },
+  {
+    id: 'dec17', date: '2026-12-17 (목)', badge: '우천 취소 주의', tone: 'warn',
+    circus: '서커스 예정 (우천 시 취소)',
+    weather: '흐리고 가끔 비 60% · 8–15°C',
+    tip: '서커스 예정일이지만 강수 확률이 60%입니다. 비가 오면 서커스가 취소되므로 12/15(화)에 서커스를 미리 관람해 두는 편이 안전합니다.'
+  }
+];
+
+const MARKETS_DATA = [
+  {
+    id: 'hakata', name: 'JR 하카타역 앞 광장', official: '光の街・博多', late: true, special: true,
+    hours: '평일 16:00–23:00 (L.O. 22:45)', end: '12/25 (조명 1/11)',
+    exit: '하카타구치 바로 앞 · 도큐 REI 도보 3분',
+    mug: '흰 바탕 + 연두 무늬 · 마리오 핫초코 머그 2,000엔 현장판매(1인 1개)',
+    swatch: '#4ADE80',
+    note: '80만 개 전구, 15분마다 하카타리움 조명쇼, 빌딩풍 주의. 화장실은 역 구내·아뮤플라자 B1F.'
+  },
+  {
+    id: 'kihinkan', name: '귀빈관 앞 광장', official: 'KBC FESTA de SANTA', late: false, special: false,
+    hours: '평일 17:00–22:00 (L.O. 21:45 · 조명 24시)', end: '12/25',
+    exit: '텐진역 16번 출구(아크로스) 도보 4분',
+    mug: '짙은 초록 + 금색 종 무늬 (판다코판다 협업 머그)',
+    swatch: '#166534',
+    note: '1910년 국가 중요문화재 앞 산타 100여 개, 15m 트리 및 프로젝션 매핑.'
+  },
+  {
+    id: 'central', name: '텐진 중앙공원', official: 'QTnet 光のフォレスト', late: false, special: false,
+    hours: '평일 17:00–22:00 (L.O. 21:45 · 조명 24시)', end: '12/25 (서커스 12/19)',
+    exit: '텐진미나미역 도보 3분 · 텐진역 16번 출구(아크로스) 5분 · 귀빈관 4분',
+    mug: '흰 바탕 + 파란 숲 나무 무늬',
+    swatch: '#2563EB',
+    note: '대형 트리·하트 포토스팟·무료 서커스 REVERIE(18:15·20:15, 12/16 수 휴연).'
+  },
+  {
+    id: 'cityhall', name: '텐진 시청 앞 광장', official: 'TENJIN CHRISTMAS ADVENT', late: true, special: true,
+    hours: '평일 17:00–23:00 (L.O. 22:45)', end: '12/26 (가장 늦음)',
+    exit: '텐진 지하상가 동6·7 출구 바로 앞',
+    mug: '연분홍 머그 · 미피 머그 12/12부터 현장판매 (아히루짱 품절)',
+    swatch: '#F472B6',
+    note: '독일 자이펜 빛의 아치·라이브 무대. 바로 옆 로손 편의점에 공중화장실 위치.'
+  },
+  {
+    id: 'passage', name: '파사주 광장 (다이마루)', official: 'CHRISTMAS MARKET in Passage', late: false, special: false,
+    hours: '평일 16:00–21:00 (L.O. 20:45 · 최단 마감)', end: '12/25',
+    exit: '텐진미나미역 3·4번 앞 · 지하상가 동11 직결',
+    mug: '파사주 한정 머그 (현장 판매 중)',
+    swatch: '#B51763',
+    note: '지붕이 있어 우천 시 쾌적. 21시에 가장 빨리 닫히므로 20:30 이전 방문 필수.'
+  },
+  {
+    id: 'daimyo', name: '다이묘 가든시티', official: 'クリスマスゲートパーク', late: false, special: false,
+    hours: '평일 17:00–22:00', end: '12/25',
+    exit: '텐진역 2번 출구 2~3분(210엔) · 아카사카역 5번 3분(260엔) · 파사주 11분',
+    mug: '밝은 노란색 머그',
+    swatch: '#EAB308',
+    note: '달 모양 심볼 게이트와 11m 트리. 일정이 빠듯하면 생략 후 시청 앞 집중 추천.'
+  }
+];
+
+const BUDGET_ITEMS = [
+  { id: 'hotwine', name: '핫와인 + 한정 머그 (기본)', price: 1200, def: 1 },
+  { id: 'mario', name: '마리오 핫초코 + 머그 (하카타)', price: 2000, def: 1 },
+  { id: 'refill', name: '가져간 머그 음료 리필', price: 700, def: 1 },
+  { id: 'sausage', name: '소시지 세트 (하카타 기준)', price: 2000, def: 1 },
+  { id: 'pizza', name: '화덕 피자 1판 (평균)', price: 1800, def: 0 }
+];
+
+const CHECKLIST_DATA = [
+  { id: 'x1', text: '서커스 일정 확인: 12/15(화) 관람 확정 (12/16 수 공식 휴연, 12/17 목 비 60% 주의)' },
+  { id: 'x2', text: '복장 준비: 하카타 광장 빌딩풍 대비 방풍 코트·목도리 + 접이식 우산(16·17일 대비)' },
+  { id: 'x3', text: '결제 수단: 신용·트래블카드(컨택리스 1일 640엔 상한) 및 교통계 IC·현금 챙기기 (PayPay 공식 미기재)' },
+  { id: 'x4', text: '하카타 도큐 REI 출발 16:55 → 17:00 하카타역 광장 점등 & 하카타리움 15분 쇼 관람' },
+  { id: 'x5', text: '한정 머그 구매 시 마리오(하카타 2,000엔)·미피(시청 앞) 현장 판매 확인, 리필용 머그 파우치 지참' },
+  { id: 'x6', text: '18:30 캐널시티 분수쇼 관람 후 나카스 조명다리(호객 행위 무시) → 귀빈관 산타 100개 감상' },
+  { id: 'x7', text: '21시 조기 마감하는 파사주 광장을 20:15 텐진 중앙공원 서커스 전에 먼저 들르기' },
+  { id: 'x8', text: '시청 앞 광장(옆 로손 화장실) 마무리 후 텐진역/아카사카역 → 하카타 서6 출구(도보 1분) 복귀' }
+];
+
+const state = {
+  activeTab: 'map',
+  selectedRouteId: 'r_full',
+  activeFloor: 'hakata_nakasu',
+  activeStepIdx: 0,
+  inspectedNodeId: null,
+  showTransit: { airport: false, nanakuma: false, bus: false },
+  mapZoom: window.innerWidth < 640 ? 1.4 : 1,
+  visitDay: 'dec15',
+  returnExit: 'west6',
+  galleryFilter: 'all',
+  simStep: 0,
+  lightboxIdx: null,
+  marketFilter: 'all',
+  moveMode: 'walk',
+  budgetCounts: { hotwine: 1, mario: 1, refill: 1, sausage: 1, pizza: 0 },
+  checked: new Set()
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem('fuk_xmas_checked') || '[]');
+  if (Array.isArray(saved)) saved.forEach(id => state.checked.add(id));
+} catch (e) {}
+
+function saveChecklist() {
+  try { localStorage.setItem('fuk_xmas_checked', JSON.stringify(Array.from(state.checked))); } catch (e) {}
+}
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function getCircusStepNote(nextDest = '다음 이동지') {
+  if (state.visitDay === 'dec16') {
+    return `선택하신 12/16(수)은 무료 서커스 공식 휴연일이며 저녁 비 예보(70%)가 있습니다. 대형 트리·하트 포토스팟만 가볍게 보고 ${nextDest}로 이동하세요.`;
+  }
+  if (state.visitDay === 'dec17') {
+    return `20:15~20:45 무료 서커스 공연일이나 저녁 강수 확률 60%로 우천 시 취소될 수 있습니다. 관람 후 ${nextDest}로 이동합니다.`;
+  }
+  return `20:15~20:45 무료 공중 서커스(REVERIE) 정상 공연일입니다(12/15 화 최적). 관람 후 ${nextDest}로 이동합니다.`;
+}
+
+function getReturnStep(west6Time = '21:15', groundTime = '21:18') {
+  if (state.returnExit === 'ground') {
+    return { floor: 'hakata_indoor', nodeId: 'hi_gate', title: '하카타구치 지상 복귀 → 도큐 REI 호텔 (3분)', detail: '하카타역 서쪽 하카타구치(Hakata Gate)로 나와 정면 큰길 우측(북쪽)으로 도보 3분 걸으면 하카타 도큐 REI 호텔입니다.', time: groundTime, photoIdx: 0 };
+  }
+  return { floor: 'hakata_indoor', nodeId: 'hi_w6', title: '하카타역 서6 출구 복귀 → 도큐 REI 호텔 (1분)', detail: '지하 연결통로를 따라 서6 출구(西6)로 올라오면 비·바람을 피하며 도보 1분 만에 호텔 정문에 도착합니다.', time: west6Time, photoIdx: 10 };
+}
+
+function buildRoutes() {
+  const isDec16 = state.visitDay === 'dec16';
+  const parkTitle2015 = isDec16 ? '텐진 중앙공원 · 빛의 숲 (12/16 서커스 휴연)' : '텐진 중앙공원 · 20:15 무료 서커스';
+  const parkTitle1815 = isDec16 ? '텐진 중앙공원 · 빛의 숲 (12/16 서커스 휴연)' : '텐진 중앙공원 · 18:15 무료 서커스 1회차';
+  const reverseCircusDetail = isDec16
+    ? '12/16(수)은 무료 서커스 공식 휴연일입니다. 대형 트리·하트 포토스팟을 감상한 뒤 공원 북동쪽 산책로로 귀빈관으로 이동하세요.'
+    : '18:15~18:45 무료 공중 서커스 1회차 관람(자리 선점 18:05 도착 권장). 관람 후 공원 북동쪽 산책로로 귀빈관 산타 마켓으로 이동합니다.';
+
+  return [
+    {
+      id: 'r_full',
+      shortTitle: '1번 코스: 도보 출정 → 텐진 시계방향 → 지하철 복귀',
+      origin: 'hotel', dest: 'full_6',
+      duration: '16:55–21:20',
+      defaultFloor: 'hakata_nakasu',
+      transitMode: 'subway_airport',
+      transitLegs: ['airport:hakata<->tenjin'],
+      steps: [
+        { floor: 'hakata_nakasu', nodeId: 'hn_hotel', title: '하카타 도큐 REI 호텔 출발 (16:55)', detail: '하카타에키마에 1-2-23 출발. 남쪽 하카타역 앞 광장까지 도보 3분으로 17:00 점등에 맞춰 이동합니다.', time: '16:55', photoIdx: 0 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_plaza', title: 'JR 하카타역 앞 광장 마켓 (17:00)', detail: '80만 전구·15분마다 하카타리움 조명쇼. 핫와인(1,200엔·흰+연두 머그)과 12/12부터 현장판매 중인 마리오 핫초코(2,000엔)를 즐깁니다.', time: '17:00', photoIdx: 1 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_kushida', title: '하카타에키마에도리 직진 → 구시다진자마에역', detail: '하카타 출구 정면 큰길(하카타에키마에도리)을 약 8분 직진해 구시다진자마에역 앞에서 남쪽으로 좌회전합니다.', time: '18:10', photoIdx: 7 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_canal', title: '캐널시티 하카타 분수 조명쇼 (18:30)', detail: 'B1F 선플라자에서 18:30 일루미네이션 분수쇼(Time To Say Goodbye) 관람 후 서쪽 출구(국도 202호 다리·나카스 중앙거리)로 이동합니다.', time: '18:30', photoIdx: 9 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_deai', title: '나카스 조명다리 횡단 (후쿠하쿠 데아이바시)', detail: '나카강 야경과 일루미네이션 보행교를 건너 텐진 구역으로 진입합니다(나카스 호객 금지).', time: '18:52', photoIdx: 8, transfer: '텐진 5곳 지도로 전환' },
+        { floor: 'tenjin_markets', nodeId: 'tm_kihinkan', leadIn: 'tm_deai', title: '귀빈관 앞 산타 마켓 (FESTA de SANTA)', detail: '1910년 국가 중요문화재 앞 산타 100여 개·15m 트리·짙은 초록+금색 종 머그 감상 후 공원 동편과 시야쿠쇼 거리로 남하합니다.', time: '19:00', photoIdx: 12 },
+        { floor: 'tenjin_markets', nodeId: 'tm_passage', title: '파사주 광장 선제 방문 (21:00 최단 마감)', detail: '가장 일찍 닫는 다이마루 엘가라 파사주 광장(L.O. 20:45)을 시계방향 동선으로 먼저 해결합니다.', time: '19:30', photoIdx: 25 },
+        { floor: 'tenjin_markets', nodeId: 'tm_cityhall', title: '후쿠오카 시청 앞 광장 (북쪽 도보 2분)', detail: '후레아이 거리를 따라 북쪽으로 2분 직진. 독일 자이펜 빛의 아치·분홍 머그 & 미피 머그 현장판매(옆 로손 화장실).', time: '19:50', photoIdx: 22 },
+        { floor: 'tenjin_markets', nodeId: 'tm_park', title: parkTitle2015, detail: getCircusStepNote('아크로스 앞 텐진역 16번 출구'), time: '20:10', photoIdx: 17 },
+        { floor: 'tenjin_markets', nodeId: 'tm_e16', leadOut: 'tm_tenjin_stn', title: '아크로스 앞 텐진역 16번 출구 진입', detail: '공원 북편 산책로를 따라 아크로스 앞 16번 출구로 내려가 역주행 없이 공항선 텐진역으로 직결합니다.', time: '20:55', photoIdx: 11, transfer: '텐진 지하상가 지도로 전환' },
+        { floor: 'tenjin_indoor', nodeId: 'ti_e16', title: '16번 출구 지하 통로 → 텐진역 개찰구', detail: '지하 동쪽 연결통로를 따라 공항선 텐진역 개찰구로 곧장 이동합니다.', time: '20:58', photoIdx: 11 },
+        { floor: 'tenjin_indoor', nodeId: 'ti_subway', rideToNext: true, title: '공항선 텐진역 → 하카타행 탑승 (5분 · 210엔)', detail: '공항선 하카타·후쿠오카공항 방면 열차 탑승(평일 막차 00:39 · 컨택리스 1일 640엔 상한).', time: '21:05', photoIdx: 10, transfer: '하카타역 실내 지도로 전환' },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', title: '공항선 하카타역 도착 → 지하 연결통로', detail: '하카타역 하차 후 4 Central 에스컬레이터·북측 지하 통로를 따라 숙소 방면 출구로 이동합니다.', time: '21:12', photoIdx: 10 },
+        getReturnStep('21:15', '21:18')
+      ]
+    },
+    {
+      id: 'r_reverse_subway',
+      shortTitle: '2번 코스: 지하철 텐진 출정 → 단방향 도보 복귀',
+      origin: 'hotel', dest: 'reverse_walk_back',
+      duration: '16:50–21:55',
+      defaultFloor: 'hakata_indoor',
+      transitMode: 'subway_airport',
+      transitLegs: ['airport:hakata<->tenjin'],
+      steps: [
+        { floor: 'hakata_indoor', nodeId: 'hi_w6', title: '도큐 REI → 하카타역 서6 출구 진입 (16:50)', detail: '초반에 지하철로 텐진까지 5분 만에 이동한 뒤, 역주행 전혀 없이 동쪽으로 구경하며 숙소까지 걸어 돌아오는 단방향 코스입니다.', time: '16:50', photoIdx: 10 },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', rideToNext: true, title: '공항선 하카타 → 텐진역 탑승 (5분 · 210엔)', detail: '하카타~텐진 1구간(210엔)만 탑승합니다(아카사카 방면 이동 없음).', time: '16:55', photoIdx: 10, transfer: '텐진 지하상가로 전환' },
+        { floor: 'tenjin_indoor', nodeId: 'ti_subway', title: '공항선 텐진역 도착 → 지하상가 남하', detail: '텐진역 개찰구에서 텐진 지하상가 서편 통로를 따라 남쪽 동11 출구(다이마루 직결)로 걸어갑니다.', time: '17:00', photoIdx: 10 },
+        { floor: 'tenjin_indoor', nodeId: 'ti_e11', title: '텐진 지하상가 동11 출구 (다이마루 직결)', detail: '동11 출구로 올라가면 16:00부터 영업 중인 파사주 광장과 바로 연결됩니다.', time: '17:06', photoIdx: 25, transfer: '텐진 5곳 지도로 전환' },
+        { floor: 'tenjin_markets', nodeId: 'tm_e11', leadIn: 'tm_tenjin_stn', title: '동10·11 출구 지상 진입 → 파사주 직결', detail: '공항선 텐진역에서 지하상가(보라색 점선)를 따라 내려와 다이마루·엘가라 사이 아트리움 입구로 올라옵니다.', time: '17:08', photoIdx: 25 },
+        { floor: 'tenjin_markets', nodeId: 'tm_passage', title: '파사주 광장 첫 방문 (21:00 최단 마감 해결)', detail: '가장 일찍 마감하는 파사주 광장을 첫 순서로 여유롭게 관람한 뒤 북쪽 시청 앞으로 올라갑니다.', time: '17:10', photoIdx: 25 },
+        { floor: 'tenjin_markets', nodeId: 'tm_cityhall', title: '후쿠오카 시청 앞 광장 (북쪽 직진 2분)', detail: '후레아이 거리를 따라 북쪽으로 2분 이동. 독일 자이펜 빛의 아치·미피/분홍 머그 현장판매 & 옆 로손 화장실.', time: '17:40', photoIdx: 22 },
+        { floor: 'tenjin_markets', nodeId: 'tm_park', title: parkTitle1815, detail: reverseCircusDetail, time: '18:08', photoIdx: 17 },
+        { floor: 'tenjin_markets', nodeId: 'tm_kihinkan', leadOut: 'tm_deai', title: '귀빈관 앞 산타 마켓 (공원 산책로 북상 3분)', detail: '중앙공원 동편 산책로를 따라 귀빈관 산타 100여 개를 감상하고 나카스 조명다리로 건너갑니다.', time: '18:55', photoIdx: 12, transfer: '하카타·나카스 지도로 전환' },
+        { floor: 'hakata_nakasu', nodeId: 'hn_deai', leadIn: 'hn_kihinkan', title: '나카스 조명다리 동쪽 횡단 (후쿠하쿠 데아이바시)', detail: '나카강 야경 다리를 동쪽으로 건너 나카스 중앙거리와 국도 202호 다리로 캐널시티 서쪽 입구로 진입합니다.', time: '19:35', photoIdx: 8 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_canal', title: '캐널시티 하카타 분수쇼 20:30 회차 관람', detail: 'B1F 선플라자 스테이지에서 20:00 정각 쇼 또는 20:30 일루미네이션 분수쇼(Time To Say Goodbye)를 감상합니다.', time: '20:15', photoIdx: 9 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_kushida', title: '구시다진자마에역 → 하카타에키마에도리 직진', detail: '캐널시티 동편 도로를 따라 구시다진자마에역 앞에서 우회전해 하카타역까지 큰길로 8분 직진합니다.', time: '20:50', photoIdx: 7 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_plaza', title: 'JR 하카타역 앞 광장 마켓 마무리 (23:00 마감)', detail: '21시 이후 한결 여유로운 하카타 광장에서 하카타리움 조명쇼·핫와인·마리오 머그로 마무리합니다.', time: '21:05', photoIdx: 1 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_hotel', title: '하카타 도큐 REI 호텔 도보 3분 귀가 (21:55)', detail: '광장 서쪽 타이하쿠도리 보도를 따라 북쪽으로 3분 만에 숙소에 도착합니다.', time: '21:55', photoIdx: 0 }
+      ]
+    },
+    {
+      id: 'r_daimyo',
+      shortTitle: '6곳 올클리어: 하카타~텐진~다이묘 → 아카사카 복귀',
+      origin: 'hotel', dest: 'daimyo_all6',
+      duration: '16:55–22:05',
+      defaultFloor: 'hakata_nakasu',
+      transitMode: 'subway_airport',
+      transitLegs: ['airport:hakata<->akasaka'],
+      steps: [
+        { floor: 'hakata_nakasu', nodeId: 'hn_hotel', title: '하카타 도큐 REI 호텔 출발 (16:55)', detail: '6개 마켓 전부를 한 번도 꼬이지 않고 완주한 뒤 아카사카역 공항선으로 복귀하는 올클리어 코스입니다.', time: '16:55', photoIdx: 0 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_plaza', title: 'JR 하카타역 앞 광장 마켓 (17:00)', detail: '점등식·하카타리움 조명쇼와 마리오/하카타 머그를 확인합니다.', time: '17:00', photoIdx: 1 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_kushida', title: '구시다진자마에역 통과 (18:10)', detail: '하카타에키마에도리 8분 직진 후 남쪽 캐널시티 외곽 도로로 좌회전합니다.', time: '18:10', photoIdx: 7 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_canal', title: '캐널시티 하카타 분수쇼 (18:30)', detail: '18:30 일루미네이션 분수쇼 관람 후 서쪽 출구·나카스 중앙거리로 이동합니다.', time: '18:30', photoIdx: 9 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_deai', title: '나카스 조명다리 횡단 (18:52)', detail: '후쿠하쿠 데아이바시를 건너 귀빈관 앞 산타 마켓으로 진입합니다.', time: '18:52', photoIdx: 8, transfer: '텐진 5곳 지도로 전환' },
+        { floor: 'tenjin_markets', nodeId: 'tm_kihinkan', leadIn: 'tm_deai', title: '귀빈관 앞 산타 마켓 (19:00)', detail: '산타 인형 100여 개 관람 후 공원 동편·시야쿠쇼 거리로 파사주 광장으로 남하합니다.', time: '19:00', photoIdx: 12 },
+        { floor: 'tenjin_markets', nodeId: 'tm_passage', title: '파사주 광장 (19:30 · 21시 마감 선제 방문)', detail: '21:00 최단 마감 마켓을 먼저 둘러본 뒤 북쪽 시청 앞으로 올라갑니다.', time: '19:30', photoIdx: 25 },
+        { floor: 'tenjin_markets', nodeId: 'tm_cityhall', title: '후쿠오카 시청 앞 광장 (19:50)', detail: '시청 앞 빛의 아치·미피/분홍 머그 확인 후 동쪽 텐진 중앙공원으로 이동합니다.', time: '19:50', photoIdx: 22 },
+        { floor: 'tenjin_markets', nodeId: 'tm_park', title: parkTitle2015, detail: getCircusStepNote('서쪽 다이묘 가든시티'), time: '20:10', photoIdx: 17 },
+        { floor: 'tenjin_markets', nodeId: 'tm_daimyo', title: '후쿠오카 다이묘 가든시티 (21:00 · 22시 마감)', detail: '신텐초 북쪽 거리를 따라 서쪽으로 이동해 달 모양 게이트·11m 트리·노란 머그까지 6개 마켓을 모두 완주합니다.', time: '21:00', photoIdx: 28 },
+        { floor: 'tenjin_markets', nodeId: 'tm_akasaka', rideToNext: true, title: '아카사카역 5번 출구 → 공항선 직행 복귀', detail: '다이묘에서 서쪽 도보 3분 아카사카역 5번 출구 탑승(260엔·7분·막차 00:36). 50엔 아끼려면 텐진역 2번 출구(210엔)도 가능합니다.', time: '21:45', photoIdx: 26, transfer: '하카타역 실내로 전환' },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', title: '공항선 하카타역 도착', detail: '하카타역 하차 후 지하 통로로 서6 출구까지 비·바람 없이 이동합니다.', time: '21:55', photoIdx: 10 },
+        getReturnStep('21:58', '22:01')
+      ]
+    },
+    {
+      id: 'r_hakata_nakasu',
+      shortTitle: '하카타 → 캐널시티 → 나카스 산책 (도보 22분)',
+      origin: 'hotel', dest: 'nakasu_walk',
+      duration: '도보 약 22분',
+      defaultFloor: 'hakata_nakasu',
+      transitMode: null,
+      transitLegs: [],
+      steps: [
+        { floor: 'hakata_nakasu', nodeId: 'hn_hotel', title: '하카타 도큐 REI 호텔 출발', detail: '호텔 정문에서 남쪽 JR 하카타역 앞 광장으로 도보 3분 이동합니다.', time: '0분', photoIdx: 0 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_plaza', title: 'JR 하카타역 앞 광장 마켓', detail: '하카타리움 조명쇼(매 15분)와 핫와인·먹거리(소시지 2,000엔·피자 1,500~2,400엔)를 즐깁니다.', time: '3분', photoIdx: 3 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_kushida', title: '하카타에키마에도리 직진 8분 → 구시다진자마에역', detail: '하카타 출구 정면 큰길(하카타에키마에도리)을 8분 직진해 구시다진자마에역 앞에서 남쪽으로 좌회전합니다.', time: '11분', photoIdx: 7 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_canal', title: '캐널시티 하카타 분수쇼 경유', detail: '18:30·19:30·20:30·21:30 일루미네이션 분수쇼를 보고 서쪽 국도 202호 다리·나카스 중앙거리로 이동합니다.', time: '15분', photoIdx: 9 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_deai', title: '나카스 조명다리 (후쿠하쿠 데아이바시)', detail: '나카강 일루미네이션 다리 도착(총 20분). 다리를 건너면 바로 귀빈관 앞 산타 마켓입니다.', time: '20분', photoIdx: 8 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_kihinkan', title: '귀빈관 앞 산타 마켓 도착', detail: '산타 100여 개와 1910년 귀빈관 앞 광장에서 텐진 투어를 이어갑니다.', time: '22분', photoIdx: 12 }
+      ]
+    },
+    {
+      id: 'r_subway_tenjin',
+      shortTitle: '공항선 텐진 직행 + 텐진 4곳 단방향 (5분 · 210엔)',
+      origin: 'hotel', dest: 'tenjin_direct',
+      duration: '이동 12분 + 텐진 순회',
+      defaultFloor: 'hakata_indoor',
+      transitMode: 'subway_airport',
+      transitLegs: ['airport:hakata<->tenjin'],
+      steps: [
+        { floor: 'hakata_indoor', nodeId: 'hi_w6', title: '도큐 REI → 하카타역 서6 출구 진입 (1분)', detail: '호텔에서 서6 출구로 바로 내려가 지하철 공항선 승강장으로 이동합니다.', time: '0분', photoIdx: 10 },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', rideToNext: true, title: '공항선 하카타 → 텐진역 탑승 (5분 · 210엔)', detail: '하카타~텐진 1구간(210엔 · 컨택리스 1일 640엔 상한) 탑승 후 텐진역에서 하차합니다.', time: '3–8분', photoIdx: 10, transfer: '텐진 지하상가로 전환' },
+        { floor: 'tenjin_indoor', nodeId: 'ti_subway', title: '공항선 텐진역 도착 → 동쪽 통로', detail: '개찰구를 나와 동쪽 아크로스 방면 16번 출구 통로로 직진합니다.', time: '8분', photoIdx: 10 },
+        { floor: 'tenjin_indoor', nodeId: 'ti_e16', title: '텐진역 16번 출구 지상 진입', detail: '16번 출구로 올라오면 북편 다리를 건너 귀빈관까지 도보 3~4분입니다.', time: '12분', photoIdx: 11, transfer: '텐진 5곳 지도로 전환' },
+        { floor: 'tenjin_markets', nodeId: 'tm_e16', leadIn: 'tm_tenjin_stn', title: '16번 출구 → 귀빈관 앞 산타 마켓', detail: '공항선 텐진역(메이지도리 지하 통로)에서 16번 출구로 올라와 북동→남서 단방향 순회를 시작합니다.', time: '12분', photoIdx: 11 },
+        { floor: 'tenjin_markets', nodeId: 'tm_kihinkan', title: '귀빈관 앞 산타 마켓 (FESTA de SANTA)', detail: '100여 개 산타 인형과 초록+금색 종 머그 감상 후 동편 산책로로 중앙공원으로 내려갑니다.', time: '15분', photoIdx: 12 },
+        { floor: 'tenjin_markets', nodeId: 'tm_park', title: '텐진 중앙공원 (빛의 숲 · 서커스)', detail: '대형 트리·하트 포토스팟과 무료 서커스(18:15·20:15)를 관람하고 서쪽 시청 앞으로 이동합니다.', time: '35분', photoIdx: 17 },
+        { floor: 'tenjin_markets', nodeId: 'tm_cityhall', title: '후쿠오카 시청 앞 광장', detail: '독일 자이펜 빛의 아치·미피/분홍 머그 감상 후 남쪽 파사주 광장으로 직진합니다.', time: '60분', photoIdx: 22 },
+        { floor: 'tenjin_markets', nodeId: 'tm_passage', title: '파사주 광장 (21:00 마감 확인)', detail: '21시 마감 전 파사주 광장까지 역주행 없이 한 줄로 둘러봅니다.', time: '80분', photoIdx: 25 }
+      ]
+    },
+    {
+      id: 'r_nanakuma',
+      shortTitle: '나나쿠마선 최단 코스 (캐널·파사주 2+2분 · 210엔)',
+      origin: 'hotel', dest: 'nanakuma_plan',
+      duration: '2+2분 (나나쿠마선)',
+      defaultFloor: 'hakata_indoor',
+      transitMode: 'subway_nanakuma',
+      transitLegs: ['nanakuma:hakata<->tenjin_minami'],
+      steps: [
+        { floor: 'hakata_indoor', nodeId: 'hi_w6', title: '도큐 REI → 서6 출구 진입 (1분)', detail: '호텔에서 서6 출구 지하로 내려가 나나쿠마선 하카타역 승강장으로 이동합니다(컨택리스 1일 640엔 상한).', time: '0분', photoIdx: 10 },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', rideToNext: true, title: '나나쿠마선 하카타역 탑승 (210엔)', detail: '나나쿠마선으로 구시다진자마에역(2분)·텐진미나미역(4분)까지 직결됩니다.', time: '3분', photoIdx: 10, transfer: '하카타·나카스 지도로 전환' },
+        { floor: 'hakata_nakasu', nodeId: 'hn_kushida', title: '구시다진자마에역 1번 출구 하차 (2분)', detail: '1정거장(2분) 이동 후 1번 출구로 나오면 동편 도로를 따라 캐널시티까지 도보 2~3분입니다.', time: '5분', photoIdx: 7 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_canal', rideToNext: true, title: '캐널시티 하카타 분수쇼 관람 (18:30)', detail: '분수쇼 관람 후 구시다진자마에역에서 나나쿠마선으로 텐진미나미역까지 1정거장(2분) 탑승합니다.', time: '10분', photoIdx: 9, transfer: '텐진 5곳 지도로 전환' },
+        { floor: 'tenjin_markets', nodeId: 'tm_tminami', title: '텐진미나미역 3번 출구 하차 (2분)', detail: '3번 출구로 올라오면 다이마루 엘가라 파사주 광장이 도보 1분 거리입니다.', time: '40분', photoIdx: 25 },
+        { floor: 'tenjin_markets', nodeId: 'tm_passage', title: '파사주 광장 (21:00 최단 마감)', detail: '지붕이 있는 아트리움 광장에서 비·바람 걱정 없이 마켓을 관람한 뒤 북쪽 시청 앞으로 이동합니다.', time: '42분', photoIdx: 25 },
+        { floor: 'tenjin_markets', nodeId: 'tm_cityhall', leadOut: 'tm_tminami', rideToNext: true, title: '후쿠오카 시청 앞 광장 마무리 (막차 00:28)', detail: '시청 동편 시야쿠쇼 거리를 따라 텐진미나미역으로 내려가 나나쿠마선(4분·210엔·막차 00:28)으로 복귀합니다.', time: '65분', photoIdx: 22, transfer: '하카타역 실내로 전환' },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', title: '나나쿠마선 하카타역 복귀', detail: '하카타역 하차 후 북측 지하 통로로 서6 출구까지 곧장 이동합니다.', time: '90분', photoIdx: 10 },
+        getReturnStep('92분', '94분')
+      ]
+    },
+    {
+      id: 'r_bus',
+      shortTitle: '니시테츠 버스 150엔 코스 (하카타A → 캐널·시청)',
+      origin: 'hotel', dest: 'bus_plan',
+      duration: '10–15분 (도심 150엔)',
+      defaultFloor: 'hakata_nakasu',
+      transitMode: 'bus',
+      transitLegs: ['bus:hakata->canal->cityhall'],
+      steps: [
+        { floor: 'hakata_nakasu', nodeId: 'hn_hotel', title: '도큐 REI → 하카타역 앞 A 승강장 이동 (3분)', detail: '타이하쿠도리 서쪽 보도를 따라 하카타역 앞 A 버스승강장(博多駅前A)으로 걸어갑니다.', time: '0분', photoIdx: 0 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_bus_a', rideToNext: true, title: '하카타역 앞 A 승강장 버스 탑승 (150엔)', detail: '캐널시티라인·Fukuoka BRT·6-1 탑승(도심 균일 150엔). IC카드 전 노선 가능, 신용카드 터치는 BRT·특쾌 일부만 지원합니다.', time: '3분', photoIdx: 1 },
+        { floor: 'hakata_nakasu', nodeId: 'hn_canal', leadIn: 'hn_canal_bus', rideToNext: true, title: '캐널시티 앞 하차 · 분수쇼 관람', detail: '고쿠타이도로 캐널시티 앞 정류장에서 하차해 도보 2분 선플라자 분수쇼 관람 후, 다시 버스로 텐진으로 이동합니다.', time: '10분', photoIdx: 9, transfer: '텐진 5곳 지도로 전환' },
+        { floor: 'tenjin_markets', nodeId: 'tm_cityhall', leadIn: 'tm_bus_stop', title: '와타나베도리 정류장 하차 → 시청 앞 광장', detail: '와타나베도리 정류장에서 내려 동쪽 도보 2분 시청 앞 후레아이 광장을 관람합니다.', time: '25분', photoIdx: 22 },
+        { floor: 'tenjin_markets', nodeId: 'tm_passage', leadOut: 'tm_e11', rideToNext: true, title: '파사주 광장 관람 후 복귀', detail: '남쪽 도보 2분 파사주 광장 관람 후 동10·11 출구(또는 도심 150엔 버스·지하철)로 하카타역에 복귀합니다.', time: '50분', photoIdx: 25, transfer: '하카타역 실내로 전환' },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', title: '하카타역 복귀 도착', detail: '하카타역 도착 후 북측 지하 통로로 서6 출구(도보 1분) 또는 하카타구치 지상으로 귀가합니다.', time: '75분', photoIdx: 10 },
+        getReturnStep('77분', '79분')
+      ]
+    },
+    {
+      id: 'r_rain',
+      shortTitle: '우천 · 12/16(수) 코스 (서커스 휴연 · 지하 직결)',
+      origin: 'hotel', dest: 'rain_plan',
+      duration: '실내·지하 중심',
+      defaultFloor: 'hakata_indoor',
+      transitMode: 'subway_airport',
+      transitLegs: ['airport:hakata<->tenjin'],
+      steps: [
+        { floor: 'hakata_indoor', nodeId: 'hi_w6', title: '도큐 REI → 서6 지하통로 진입 (1분)', detail: '비 예보(12/16 저녁 70% · 12/17 60%) 시 서6 출구 지하로 바로 내려가 우산 노출을 최소화합니다.', time: '0분', photoIdx: 31 },
+        { floor: 'hakata_indoor', nodeId: 'hi_plaza', title: '하카타역 앞 광장 (하카타구치 지붕 아래 관람)', detail: '하카타구치 캐노피 아래에서 하카타리움과 마리오 머그(2,000엔 현장판매)를 확인하고 역 내 화장실을 이용합니다.', time: '5분', photoIdx: 5 },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', rideToNext: true, title: '공항선 하카타 → 텐진역 탑승 (5분 · 210엔)', detail: '야외 도보 20분 구간을 생략하고 공항선으로 텐진 지하상가로 직행합니다.', time: '25분', photoIdx: 10, transfer: '텐진 지하상가로 전환' },
+        { floor: 'tenjin_indoor', nodeId: 'ti_subway', title: '공항선 텐진역 도착 → 지하상가 서편 남하', detail: '비를 한 방울도 맞지 않고 텐진 지하상가 서편 통로로 남쪽 동11 출구까지 쾌적하게 걸어갑니다.', time: '30분', photoIdx: 10 },
+        { floor: 'tenjin_indoor', nodeId: 'ti_e11', title: '동11 출구 → 지붕 있는 파사주 광장 직결', detail: '다이마루 엘가라 아트리움 지붕 아래 파사주 광장(21:00 마감)을 우천 걱정 없이 관람합니다.', time: '35분', photoIdx: 25 },
+        { floor: 'tenjin_indoor', nodeId: 'ti_east', title: '동6·7 출구 → 시청 앞 광장 (23:00 마감)', detail: '지하상가 동편 통로로 북상해 동6·7 출구 바로 앞 시청 앞 광장을 관람한 뒤 다시 텐진역 개찰구로 올라갑니다.', time: '55분', photoIdx: 22 },
+        { floor: 'tenjin_indoor', nodeId: 'ti_subway', rideToNext: true, title: '공항선 텐진역 복귀 탑승 (5분 · 210엔)', detail: '지하상가 동편 통로로 개찰구에 복귀해 하카타행 열차에 탑승합니다.', time: '65분', photoIdx: 10, transfer: '하카타역 실내로 전환' },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', title: '공항선 하카타역 도착', detail: '하카타역 하차 후 북측 지하 통로로 서6 출구까지 비 맞지 않고 이동합니다.', time: '70분', photoIdx: 10 },
+        getReturnStep('72분', '74분')
+      ]
+    },
+    {
+      id: 'r_return',
+      shortTitle: '텐진 시청 앞 · 텐진역 → 도큐 REI 호텔 복귀',
+      origin: 'tenjin', dest: 'hotel',
+      duration: '약 12분 (막차 00:39)',
+      defaultFloor: 'tenjin_markets',
+      transitMode: 'subway_airport',
+      transitLegs: ['airport:hakata<->tenjin'],
+      steps: [
+        { floor: 'tenjin_markets', nodeId: 'tm_cityhall', title: '텐진 시청 앞 광장 출발', detail: '시청 앞 광장 서쪽 건너편 텐진 지하상가 동6·7 출구로 이동합니다.', time: '0분', photoIdx: 21 },
+        { floor: 'tenjin_markets', nodeId: 'tm_tenchika', leadOut: 'tm_tenjin_stn', title: '동6·7 출구 진입 → 지하상가 북상', detail: '지하상가를 따라 북쪽 공항선 텐진역 개찰구까지 도보 3분 직진합니다.', time: '2분', photoIdx: 21, transfer: '텐진 지하상가로 전환' },
+        { floor: 'tenjin_indoor', nodeId: 'ti_east', title: '동6·7 지하 통로 → 텐진역 개찰구', detail: '비를 피해 지하상가 동편 통로로 텐진역 개찰구까지 곧장 올라갑니다.', time: '3분', photoIdx: 21 },
+        { floor: 'tenjin_indoor', nodeId: 'ti_subway', rideToNext: true, title: '공항선 텐진역 → 하카타행 탑승 (5분 · 210엔)', detail: '공항선 하카타·후쿠오카공항 방면 열차 탑승(평일 막차 00:39 · 컨택리스 1일 640엔 상한).', time: '5–10분', photoIdx: 10, transfer: '하카타역 실내로 전환' },
+        { floor: 'hakata_indoor', nodeId: 'hi_central', title: '공항선 하카타역 도착', detail: '하카타역 하차 후 지하 통로를 따라 서6 출구(도보 1분)로 올라갑니다.', time: '10분', photoIdx: 10 },
+        getReturnStep('11분', '13분')
+      ]
+    }
+  ];
+}
+
+function getActiveRoute() {
+  const list = buildRoutes();
+  return list.find(r => r.id === state.selectedRouteId) || list[0];
+}
+
+function syncTransitDefaults(route) {
+  state.showTransit = {
+    airport: route.transitMode === 'subway_airport',
+    nanakuma: route.transitMode === 'subway_nanakuma',
+    bus: route.transitMode === 'bus'
+  };
+}
+
+function focusMapOnNode(node) {
+  if (!node || node.floor !== state.activeFloor) return;
+  const vp = document.getElementById('mapViewport');
+  const stage = document.getElementById('mapStage');
+  requestAnimationFrame(() => {
+    const targetX = (node.x / 100) * stage.scrollWidth - vp.clientWidth / 2;
+    const targetY = (node.y / 100) * stage.scrollHeight - vp.clientHeight / 2;
+    vp.scrollTo({ left: Math.max(0, targetX), top: Math.max(0, targetY), behavior: 'smooth' });
+  });
+}
+
+function renderTabs() {
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.setAttribute('aria-selected', String(btn.dataset.tab === state.activeTab));
+  });
+  document.getElementById('panel-map').classList.toggle('hidden', state.activeTab !== 'map');
+  document.getElementById('panel-frames').classList.toggle('hidden', state.activeTab !== 'frames');
+  document.getElementById('panel-markets').classList.toggle('hidden', state.activeTab !== 'markets');
+  document.getElementById('panel-guide').classList.toggle('hidden', state.activeTab !== 'guide');
+  const mobBar = document.getElementById('mobileStepperBar');
+  if (mobBar) mobBar.classList.toggle('hidden', state.activeTab !== 'map');
+}
+
+function renderRouteSelectors() {
+  const route = getActiveRoute();
+  document.getElementById('routeSummaryBadge').textContent = route.duration;
+  const mobTitle = document.getElementById('mobileRouteSummaryTitle');
+  if (mobTitle) mobTitle.textContent = route.shortTitle;
+
+  const list = buildRoutes();
+  document.getElementById('routeChips').innerHTML = list.map(r => `
+    <button type="button" data-route="${r.id}" aria-pressed="${r.id === state.selectedRouteId}" class="route-chip btn-ui">${r.shortTitle}</button>
+  `).join('');
+
+  const origins = [
+    { id: 'hotel', label: '하카타 도큐 REI 호텔' },
+    { id: 'tenjin', label: '텐진 시청 앞 · 텐진역' }
+  ];
+  const dests = [
+    { id: 'full_6', label: '1번 코스: 도보 출정 → 텐진 시계방향 → 지하철 복귀' },
+    { id: 'reverse_walk_back', label: '2번 코스: 지하철 텐진 출정 → 단방향 도보 복귀' },
+    { id: 'daimyo_all6', label: '6곳 올클리어: 하카타~다이묘 → 아카사카 복귀' },
+    { id: 'nakasu_walk', label: '하카타 → 캐널시티 → 나카스 산책 (도보 22분)' },
+    { id: 'tenjin_direct', label: '공항선 텐진 직행 + 텐진 4곳 단방향' },
+    { id: 'nanakuma_plan', label: '나나쿠마선 최단 코스 (캐널·파사주 2+2분)' },
+    { id: 'bus_plan', label: '니시테츠 버스 150엔 코스 (하카타A→시청)' },
+    { id: 'rain_plan', label: '우천 · 12/16 서커스 휴연 코스' },
+    { id: 'hotel', label: '하카타 도큐 REI 호텔 복귀' }
+  ];
+  document.getElementById('originSelect').innerHTML = origins.map(o => `<option value="${o.id}" ${o.id === route.origin ? 'selected' : ''}>${o.label}</option>`).join('');
+  document.getElementById('destSelect').innerHTML = dests.map(d => `<option value="${d.id}" ${d.id === route.dest ? 'selected' : ''}>${d.label}</option>`).join('');
+
+  document.querySelectorAll('[data-vday]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.vday === state.visitDay));
+  });
+  document.querySelectorAll('[data-rexit]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.rexit === state.returnExit));
+  });
+  const retRow = document.getElementById('returnExitRow');
+  if (retRow) retRow.classList.toggle('hidden', !['r_full', 'r_daimyo', 'r_nanakuma', 'r_bus', 'r_rain', 'r_return'].includes(route.id));
+}
+
+function renderMap(shouldCenter = false) {
+  const floor = FLOORS[state.activeFloor];
+  const route = getActiveRoute();
+  document.querySelectorAll('.floor-btn').forEach(btn => {
+    const sel = btn.dataset.floor === state.activeFloor;
+    btn.setAttribute('aria-selected', String(sel));
+    if (sel && shouldCenter) {
+      try { btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) {}
+    }
+  });
+  document.getElementById('mapSourceCredit').textContent = floor.credit;
+
+  const imgEl = document.getElementById('floorMapImg');
+  if (imgEl.getAttribute('src') !== floor.src) imgEl.setAttribute('src', floor.src);
+  document.getElementById('mapStage').style.width = `${Math.round(state.mapZoom * 100)}%`;
+  document.getElementById('zoomLabel').textContent = `${Math.round(state.mapZoom * 100)}%`;
+
+  const svg = document.getElementById('mapOverlaySvg');
+  svg.setAttribute('viewBox', `0 0 ${floor.w} ${floor.h}`);
+
+  const isOutdoor = ['full_corridor', 'hakata_nakasu', 'tenjin_markets'].includes(state.activeFloor);
+  const tBar = document.getElementById('transitLayerBar');
+  if (tBar) {
+    tBar.classList.toggle('hidden', !isOutdoor);
+    tBar.querySelectorAll('[data-tlayer]').forEach(btn => {
+      const k = btn.dataset.tlayer;
+      btn.setAttribute('aria-pressed', String(Boolean(state.showTransit[k])));
+    });
+  }
+
+  const NODE_TO_SPOT = {
+    fc_hotel: 'hotel', hn_hotel: 'hotel',
+    hn_w6: 'hakata_w6',
+    fc_bus_a: 'hakata_bus_a', hn_bus_a: 'hakata_bus_a',
+    fc_hakata: 'hakata_plaza', hn_plaza: 'hakata_plaza',
+    fc_hakata_stn: 'hakata_stn', hn_hakata_stn: 'hakata_stn',
+    fc_kushida: 'kushida_stn', hn_kushida: 'kushida_stn',
+    fc_canal_bus: 'canal_bus', hn_canal_bus: 'canal_bus',
+    fc_canal: 'canal_city', hn_canal: 'canal_city',
+    fc_deai: 'deai_bridge', hn_deai: 'deai_bridge', tm_deai: 'deai_bridge',
+    fc_kihinkan: 'kihinkan', hn_kihinkan: 'kihinkan', tm_kihinkan: 'kihinkan',
+    fc_central: 'tenjin_park', tm_park: 'tenjin_park',
+    fc_tenjin_e16: 'tenjin_e16', tm_e16: 'tenjin_e16',
+    fc_tenjin_stn: 'tenjin_stn', tm_tenjin_stn: 'tenjin_stn',
+    tm_tenchika: 'tenchika_e67',
+    fc_tenchika_e11: 'tenchika_e11', tm_e11: 'tenchika_e11',
+    fc_bus_tenjin: 'tenjin_bus', tm_bus_stop: 'tenjin_bus',
+    fc_cityhall: 'city_hall', tm_cityhall: 'city_hall',
+    fc_passage: 'passage', tm_passage: 'passage',
+    fc_tminami: 'tenjin_minami', tm_tminami: 'tenjin_minami',
+    fc_daimyo: 'daimyo', tm_daimyo: 'daimyo',
+    fc_akasaka: 'akasaka_e5', tm_akasaka: 'akasaka_e5',
+    hi_w6: 'hi_w6', hi_gate: 'hi_gate', hi_plaza: 'hi_plaza', hi_central: 'hi_central', hi_restroom: 'hi_central',
+    ti_subway: 'ti_subway', ti_e16: 'ti_e16', ti_east: 'ti_east', ti_e11: 'ti_e11', ti_cityhall: 'ti_cityhall', ti_passage: 'ti_e11', ti_tminami: 'ti_e11'
+  };
+
+  function toSvgPts(pctPts) {
+    return pctPts.map(p => `${((p[0] / 100) * floor.w).toFixed(1)},${((p[1] / 100) * floor.h).toFixed(1)}`).join(' ');
+  }
+
+  function drawStyledPolyline(legOrPts, mode, secondary = false) {
+    const segList = Array.isArray(legOrPts) ? [legOrPts] : (legOrPts && legOrPts.segs ? legOrPts.segs : (legOrPts && legOrPts.pts ? [legOrPts.pts] : []));
+    const styles = {
+      walk: { color: '#B51763', w: secondary ? 4 : 5, cw: secondary ? 8 : 10, cls: 'route-dash', dash: '' },
+      walk_underground: { color: '#6D28D9', w: secondary ? 3.8 : 4.6, cw: secondary ? 7.5 : 9.2, cls: '', dash: '5 5' },
+      subway_airport: { color: '#EA580C', w: secondary ? 4.5 : 5.5, cw: secondary ? 8.5 : 10.5, cls: '', dash: '10 4' },
+      subway_nanakuma: { color: '#059669', w: secondary ? 4.5 : 5.5, cw: secondary ? 8.5 : 10.5, cls: '', dash: '10 4' },
+      bus: { color: '#2563EB', w: secondary ? 4.5 : 5.2, cw: secondary ? 8.5 : 10, cls: '', dash: '4 6' }
+    };
+    const st = styles[mode] || styles.walk;
+    const op = secondary ? 0.76 : 0.96;
+    return segList.filter(s => s && s.length >= 2).map(pctPts => {
+      const pts = toSvgPts(pctPts);
+      return `
+        <polyline points="${pts}" fill="none" stroke="#FFFFFF" stroke-width="${st.cw}" stroke-linecap="round" stroke-linejoin="round" opacity="${secondary ? 0.72 : 0.92}" />
+        <polyline points="${pts}" fill="none" stroke="${st.color}" stroke-width="${st.w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}" ${st.cls ? `class="${st.cls}"` : ''} ${st.dash ? `stroke-dasharray="${st.dash}"` : ''} />
+      `;
+    }).join('');
+  }
+
+  function resolveLegObj(floorId, fromNodeId, toNodeId) {
+    const flGeoms = ROUTE_GEOMS[floorId] || {};
+    const a = NODE_TO_SPOT[fromNodeId] || fromNodeId;
+    const b = NODE_TO_SPOT[toNodeId] || toNodeId;
+    if (flGeoms[`${a}->${b}`]) return flGeoms[`${a}->${b}`];
+    if (flGeoms[`${b}->${a}`]) {
+      const g = flGeoms[`${b}->${a}`];
+      return { mode: g.mode || 'walk', pts: [...g.pts].reverse() };
+    }
+    if (a === 'hakata_plaza' && b === 'canal_city' && flGeoms['hakata_plaza->kushida_stn'] && flGeoms['kushida_stn->canal_city']) {
+      return { mode: 'walk', pts: [...flGeoms['hakata_plaza->kushida_stn'].pts, ...flGeoms['kushida_stn->canal_city'].pts.slice(1)] };
+    }
+    if (a === 'canal_city' && b === 'hakata_plaza' && flGeoms['canal_city->kushida_stn'] && flGeoms['kushida_stn->hakata_plaza']) {
+      return { mode: 'walk', pts: [...flGeoms['canal_city->kushida_stn'].pts, ...flGeoms['kushida_stn->hakata_plaza'].pts.slice(1)] };
+    }
+    return null;
+  }
+
+  function drawTransitOverlays() {
+    if (!isOutdoor) return '';
+    const flGeoms = ROUTE_GEOMS[state.activeFloor] || {};
+    const rLegs = route.transitLegs || [];
+    const usesAkasaka = route.steps.some(s => s.nodeId === 'tm_daimyo' || s.nodeId === 'tm_akasaka' || s.nodeId === 'fc_daimyo' || s.nodeId === 'fc_akasaka');
+    let out = '';
+    if (state.showTransit.airport) {
+      const routeAirKey = rLegs.find(k => k.startsWith('airport:') && flGeoms[k]);
+      const defaultAirKey = usesAkasaka && flGeoms['airport:hakata<->akasaka'] ? 'airport:hakata<->akasaka' : 'airport:hakata<->tenjin';
+      const k = routeAirKey || (flGeoms[defaultAirKey] ? defaultAirKey : 'airport:hakata<->akasaka');
+      if (flGeoms[k]) out += drawStyledPolyline(flGeoms[k], 'subway_airport', route.transitMode !== 'subway_airport');
+    }
+    if (state.showTransit.nanakuma) {
+      const routeNanaKey = rLegs.find(k => k.startsWith('nanakuma:') && flGeoms[k]);
+      const k = routeNanaKey || (flGeoms['nanakuma:hakata<->tenjin_minami'] ? 'nanakuma:hakata<->tenjin_minami' : 'nanakuma:kushida<->tenjin_minami');
+      if (flGeoms[k]) out += drawStyledPolyline(flGeoms[k], 'subway_nanakuma', route.transitMode !== 'subway_nanakuma');
+    }
+    if (state.showTransit.bus) {
+      const k = flGeoms['bus:hakata->canal->cityhall'] ? 'bus:hakata->canal->cityhall' : 'bus:hakata->tenjin';
+      if (flGeoms[k]) out += drawStyledPolyline(flGeoms[k], 'bus', route.transitMode !== 'bus');
+    }
+    return out;
+  }
+
+  // Exact 2D SVG bounding-box collision solver for pinLabel badges
+  function placeNonOverlappingBadge(cx, cy, badgeW, badgeH, preferLeft, prefDy, occupied) {
+    const candidates = [
+      [preferLeft, prefDy],
+      [!preferLeft, prefDy],
+      [preferLeft, prefDy - 24],
+      [preferLeft, prefDy + 24],
+      [!preferLeft, prefDy - 24],
+      [!preferLeft, prefDy + 24],
+      [preferLeft, prefDy - 42],
+      [preferLeft, prefDy + 42],
+      [!preferLeft, prefDy - 42],
+      [!preferLeft, prefDy + 42]
+    ];
+    let best = null;
+    let bestPenalty = Infinity;
+    for (const [isLeft, dy] of candidates) {
+      const rx = isLeft ? cx - 21 - badgeW : cx + 21;
+      const ry = cy + dy - badgeH / 2;
+      const edgePen = (rx < 6 ? (6 - rx) * 50 : 0) + (rx + badgeW > floor.w - 6 ? (rx + badgeW - (floor.w - 6)) * 50 : 0)
+        + (ry < 6 ? (6 - ry) * 50 : 0) + (ry + badgeH > floor.h - 6 ? (ry + badgeH - (floor.h - 6)) * 50 : 0);
+      let overlapArea = 0;
+      for (const ob of occupied) {
+        const ix = Math.max(0, Math.min(rx + badgeW, ob.x + ob.w) - Math.max(rx, ob.x));
+        const iy = Math.max(0, Math.min(ry + badgeH, ob.y + ob.h) - Math.max(ry, ob.y));
+        overlapArea += ix * iy;
+      }
+      const penalty = overlapArea * 100 + edgePen + Math.abs(dy - prefDy) * 0.2 + (isLeft !== preferLeft ? 5 : 0);
+      if (penalty < bestPenalty) {
+        bestPenalty = penalty;
+        best = { rx: Math.max(4, Math.min(floor.w - badgeW - 4, rx)), ry: Math.max(4, Math.min(floor.h - badgeH - 4, ry)) };
+        if (overlapArea === 0 && edgePen === 0) break;
+      }
+    }
+    occupied.push({ x: best.rx - 2, y: best.ry - 2, w: badgeW + 4, h: badgeH + 4 });
+    return best;
+  }
+
+  const floorSteps = route.steps
+    .map((s, idx) => ({ ...s, globalIdx: idx, node: NODES[s.nodeId] }))
+    .filter(s => s.floor === state.activeFloor && s.node);
+
+  let svgHtml = drawTransitOverlays();
+
+  const NODE_TO_FC = {
+    hn_hotel: 'fc_hotel', hi_w6: 'fc_hotel', hi_gate: 'fc_hotel', hn_w6: 'fc_hotel',
+    hn_bus_a: 'fc_bus_a',
+    hn_plaza: 'fc_hakata', hi_plaza: 'fc_hakata', hi_restroom: 'fc_hakata',
+    hi_central: 'fc_hakata_stn', hn_hakata_stn: 'fc_hakata_stn',
+    hn_kushida: 'fc_kushida',
+    hn_canal_bus: 'fc_canal_bus',
+    hn_canal: 'fc_canal',
+    hn_deai: 'fc_deai', tm_deai: 'fc_deai',
+    hn_kihinkan: 'fc_kihinkan', tm_kihinkan: 'fc_kihinkan',
+    tm_e11: 'fc_tenchika_e11', ti_e11: 'fc_tenchika_e11',
+    tm_bus_stop: 'fc_bus_tenjin',
+    tm_passage: 'fc_passage', ti_passage: 'fc_passage',
+    tm_tminami: 'fc_tminami', ti_tminami: 'fc_tminami',
+    tm_park: 'fc_central',
+    tm_e16: 'fc_tenjin_e16', ti_e16: 'fc_tenjin_e16',
+    tm_tenjin_stn: 'fc_tenjin_stn', ti_subway: 'fc_tenjin_stn',
+    tm_daimyo: 'fc_daimyo',
+    tm_cityhall: 'fc_cityhall', tm_tenchika: 'fc_cityhall', ti_east: 'fc_cityhall', ti_cityhall: 'fc_cityhall',
+    tm_akasaka: 'fc_akasaka'
+  };
+
+  const FC_COMPACT_WAYPOINTS = new Set(['fc_deai', 'fc_tenchika_e11', 'fc_tenjin_e16', 'fc_tminami', 'fc_bus_a', 'fc_canal_bus', 'fc_bus_tenjin', 'fc_hakata_stn', 'fc_kushida', 'fc_akasaka']);
+
+  let fcActiveNodeId = null;
+  if (state.activeFloor === 'full_corridor') {
+    const orderedIds = [];
+    const fcToStepIndices = {};
+    route.steps.forEach((s, idx) => {
+      const fcId = NODE_TO_FC[s.nodeId];
+      if (!fcId || !NODES[fcId]) return;
+      if (!(fcId in fcToStepIndices)) {
+        fcToStepIndices[fcId] = [idx];
+        orderedIds.push(fcId);
+      } else {
+        fcToStepIndices[fcId].push(idx);
+      }
+    });
+    if (route.steps.length >= 2) {
+      const drawnUndirected = new Set();
+      route.steps.forEach(s => {
+        if (s.leadIn && NODE_TO_FC[s.leadIn] && NODE_TO_FC[s.nodeId]) {
+          const a = NODE_TO_FC[s.leadIn], b = NODE_TO_FC[s.nodeId];
+          const uk = a < b ? `${a}|${b}` : `${b}|${a}`;
+          const lo = resolveLegObj('full_corridor', a, b);
+          if (lo && !drawnUndirected.has(uk)) { drawnUndirected.add(uk); svgHtml += drawStyledPolyline(lo, lo.mode, false); }
+        }
+      });
+      for (let i = 0; i < route.steps.length - 1; i++) {
+        if (route.steps[i].rideToNext) continue;
+        const aId = NODE_TO_FC[route.steps[i].nodeId];
+        const bId = NODE_TO_FC[route.steps[i + 1].nodeId];
+        if (!aId || !bId || aId === bId) continue;
+        const uk = aId < bId ? `${aId}|${bId}` : `${bId}|${aId}`;
+        if (drawnUndirected.has(uk)) continue;
+        const legObj = resolveLegObj('full_corridor', aId, bId);
+        if (!legObj) continue;
+        drawnUndirected.add(uk);
+        svgHtml += drawStyledPolyline(legObj, legObj.mode, false);
+      }
+    }
+    const curNodeId = route.steps[state.activeStepIdx] ? route.steps[state.activeStepIdx].nodeId : '';
+    fcActiveNodeId = NODE_TO_FC[curNodeId] || null;
+
+    const occupied = [];
+    const stepCoords = orderedIds.map(id => ({ id, cx: (NODES[id].x / 100) * floor.w, cy: (NODES[id].y / 100) * floor.h }));
+    stepCoords.forEach(sc => {
+      const isCompact = FC_COMPACT_WAYPOINTS.has(sc.id) && fcActiveNodeId !== sc.id;
+      const r = isCompact ? 8 : 16;
+      occupied.push({ x: sc.cx - r - 2, y: sc.cy - r - 2, w: (r + 2) * 2, h: (r + 2) * 2 });
+    });
+
+    const orderedSet = new Set(orderedIds);
+    Object.values(NODES).filter(n => n.floor === 'full_corridor' && !orderedSet.has(n.id)).forEach(n => {
+      if (n.type !== 'market') return;
+      const cx = (n.x / 100) * floor.w;
+      const cy = (n.y / 100) * floor.h;
+      if (stepCoords.some(sc => Math.hypot(sc.cx - cx, sc.cy - cy) < 26)) return;
+      svgHtml += `
+        <g class="cursor-pointer map-node" data-node="${n.id}" opacity="0.38">
+          <circle cx="${cx}" cy="${cy}" r="7.5" fill="#FDF2F7" stroke="#B51763" stroke-width="1.6" />
+          <circle cx="${cx}" cy="${cy}" r="2.5" fill="#B51763" />
+        </g>
+      `;
+    });
+
+    orderedIds.forEach(id => {
+      const n = NODES[id];
+      const cx = (n.x / 100) * floor.w;
+      const cy = (n.y / 100) * floor.h;
+      const fill = n.type === 'start' ? '#15803D' : (n.type === 'market' ? '#B51763' : '#111827');
+      const idxs = fcToStepIndices[id];
+      const isAct = idxs.includes(state.activeStepIdx);
+      const clickIdx = isAct ? state.activeStepIdx : idxs[0];
+      const isCompact = FC_COMPACT_WAYPOINTS.has(id) && !isAct;
+      if (isCompact) {
+        svgHtml += `
+          <g class="cursor-pointer map-step-node" data-step="${clickIdx}" data-node="${n.id}">
+            <circle cx="${cx}" cy="${cy}" r="6.5" fill="#111827" stroke="#FFFFFF" stroke-width="2" />
+            <circle cx="${cx}" cy="${cy}" r="2.2" fill="#FFFFFF" />
+          </g>
+        `;
+        return;
+      }
+      const numLabel = idxs.length > 1 ? `${idxs[0] + 1}·${idxs[idxs.length - 1] + 1}` : `${idxs[0] + 1}`;
+      const isWide = numLabel.length >= 3;
+      let badgeSvg = '';
+      if (n.pinLabel) {
+        const badgeW = n.pinLabel.length * 10.5 + 18;
+        const prefLeft = Boolean(n.labelLeft) || (cx + 22 + badgeW > floor.w - 10);
+        const pos = placeNonOverlappingBadge(cx, cy, badgeW, 24, prefLeft, n.labelOffsetY || 0, occupied);
+        badgeSvg = `
+          <g pointer-events="none">
+            <rect x="${pos.rx}" y="${pos.ry}" width="${badgeW}" height="24" rx="6" fill="${fill}" opacity="0.93" />
+            <text x="${pos.rx + 9}" y="${pos.ry + 16}" font-family="Pretendard, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">${n.pinLabel}</text>
+          </g>
+        `;
+      }
+      svgHtml += `
+        <g class="cursor-pointer map-step-node" data-step="${clickIdx}" data-node="${n.id}">
+          ${isAct ? `<circle cx="${cx}" cy="${cy}" r="22" fill="${fill}" opacity="0.22" />` : ''}
+          ${isWide
+            ? `<rect x="${cx - 18}" y="${cy - 13}" width="36" height="26" rx="13" fill="${fill}" stroke="#FFFFFF" stroke-width="${isAct ? 3 : 2.5}" />`
+            : `<circle cx="${cx}" cy="${cy}" r="${isAct ? 15.5 : 12.5}" fill="${fill}" stroke="#FFFFFF" stroke-width="${isAct ? 3 : 2.5}" />`}
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${isWide ? 9.5 : (isAct ? 12 : 10.5)}" font-weight="600" fill="#FFFFFF">${numLabel}</text>
+          ${badgeSvg}
+        </g>
+      `;
+    });
+  } else {
+    const anchorNodes = new Set();
+    floorSteps.forEach(s => {
+      if (s.leadIn && NODES[s.leadIn] && NODES[s.leadIn].floor === state.activeFloor) {
+        const legObj = resolveLegObj(state.activeFloor, s.leadIn, s.nodeId);
+        if (legObj) {
+          svgHtml += drawStyledPolyline(legObj, legObj.mode, false);
+          anchorNodes.add(s.leadIn);
+        }
+      }
+      if (s.leadOut && NODES[s.leadOut] && NODES[s.leadOut].floor === state.activeFloor) {
+        const legObj = resolveLegObj(state.activeFloor, s.nodeId, s.leadOut);
+        if (legObj) {
+          svgHtml += drawStyledPolyline(legObj, legObj.mode, false);
+          anchorNodes.add(s.leadOut);
+        }
+      }
+    });
+
+    if (floorSteps.length >= 2) {
+      for (let i = 0; i < floorSteps.length - 1; i++) {
+        if (floorSteps[i + 1].globalIdx !== floorSteps[i].globalIdx + 1) continue;
+        if (floorSteps[i].rideToNext) continue;
+        const aId = floorSteps[i].nodeId;
+        const bId = floorSteps[i + 1].nodeId;
+        if (aId === bId) continue;
+        const legObj = resolveLegObj(state.activeFloor, aId, bId);
+        if (!legObj) continue;
+        svgHtml += drawStyledPolyline(legObj, legObj.mode, false);
+      }
+    }
+
+    const groupedSteps = [];
+    const byNode = {};
+    floorSteps.forEach(s => {
+      if (!(s.nodeId in byNode)) {
+        byNode[s.nodeId] = { node: s.node, nodeId: s.nodeId, indices: [s.globalIdx] };
+        groupedSteps.push(byNode[s.nodeId]);
+      } else {
+        byNode[s.nodeId].indices.push(s.globalIdx);
+      }
+    });
+
+    const occupied = [];
+    groupedSteps.forEach(g => {
+      const cx = (g.node.x / 100) * floor.w;
+      const cy = (g.node.y / 100) * floor.h;
+      const isWide = g.indices.length > 1;
+      occupied.push({ x: cx - (isWide ? 21 : 18), y: cy - 18, w: isWide ? 42 : 36, h: 36 });
+    });
+
+    const routeNodeIds = new Set(floorSteps.map(s => s.nodeId));
+    anchorNodes.forEach(aid => {
+      if (routeNodeIds.has(aid)) return;
+      const an = NODES[aid];
+      const cx = (an.x / 100) * floor.w;
+      const cy = (an.y / 100) * floor.h;
+      occupied.push({ x: cx - 10, y: cy - 10, w: 20, h: 20 });
+      svgHtml += `
+        <g class="cursor-pointer map-node" data-node="${an.id}">
+          <circle cx="${cx}" cy="${cy}" r="8" fill="#111827" stroke="#FFFFFF" stroke-width="2.5" />
+          <circle cx="${cx}" cy="${cy}" r="2.8" fill="#FFFFFF" />
+        </g>
+      `;
+    });
+
+    Object.values(NODES).filter(n => n.floor === state.activeFloor && !routeNodeIds.has(n.id) && !anchorNodes.has(n.id)).forEach(n => {
+      if (isOutdoor && n.type !== 'market') return;
+      const cx = (n.x / 100) * floor.w;
+      const cy = (n.y / 100) * floor.h;
+      const isRestroom = n.id === 'hi_restroom';
+      const isM = n.type === 'market';
+      if (isRestroom) {
+        const bw = n.pinLabel.length * 10.5 + 18;
+        const pos = placeNonOverlappingBadge(cx, cy, bw, 24, false, 0, occupied);
+        svgHtml += `
+          <g class="cursor-pointer map-node" data-node="${n.id}">
+            <circle cx="${cx}" cy="${cy}" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.2" />
+            <circle cx="${cx}" cy="${cy}" r="3.5" fill="#0F172A" />
+            <rect x="${pos.rx}" y="${pos.ry}" width="${bw}" height="24" rx="6" fill="#334155" opacity="0.92" />
+            <text x="${pos.rx + 9}" y="${pos.ry + 16}" font-family="Pretendard, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">${n.pinLabel}</text>
+          </g>
+        `;
+        return;
+      }
+      svgHtml += `
+        <g class="cursor-pointer map-node" data-node="${n.id}" opacity="0.38">
+          <circle cx="${cx}" cy="${cy}" r="8" fill="${isM ? '#FDF2F7' : '#FFFFFF'}" stroke="${isM ? '#B51763' : '#4B5565'}" stroke-width="1.6" />
+          <circle cx="${cx}" cy="${cy}" r="2.6" fill="${isM ? '#B51763' : '#4B5565'}" />
+        </g>
+      `;
+    });
+
+    groupedSteps.forEach(g => {
+      const cx = (g.node.x / 100) * floor.w;
+      const cy = (g.node.y / 100) * floor.h;
+      const isActive = g.indices.includes(state.activeStepIdx);
+      const isFirst = g.indices.includes(0);
+      const clickIdx = isActive ? state.activeStepIdx : g.indices[0];
+      const numLabel = g.indices.length > 1 ? `${g.indices[0] + 1}·${g.indices[g.indices.length - 1] + 1}` : `${g.indices[0] + 1}`;
+      const isWide = numLabel.length >= 3;
+      const fill = g.node.type === 'market' ? '#B51763' : (isFirst || g.node.type === 'start' ? '#15803D' : '#111827');
+      let badgeSvg = '';
+      if (g.node.pinLabel) {
+        const badgeW = g.node.pinLabel.length * 10.5 + 18;
+        const prefLeft = Boolean(g.node.labelLeft) || (cx + 22 + badgeW > floor.w - 10);
+        const pos = placeNonOverlappingBadge(cx, cy, badgeW, 26, prefLeft, g.node.labelOffsetY || 0, occupied);
+        badgeSvg = `
+          <g pointer-events="none">
+            <rect x="${pos.rx}" y="${pos.ry}" width="${badgeW}" height="26" rx="6" fill="${fill}" opacity="0.94" />
+            <text x="${pos.rx + 9}" y="${pos.ry + 17}" font-family="Pretendard, sans-serif" font-size="12" font-weight="600" fill="#FFFFFF">${g.node.pinLabel}</text>
+          </g>
+        `;
+      }
+      svgHtml += `
+        <g class="cursor-pointer map-step-node" data-step="${clickIdx}" data-node="${g.nodeId}">
+          ${isActive ? `<circle cx="${cx}" cy="${cy}" r="23" fill="${fill}" opacity="0.22" />` : ''}
+          ${isWide
+            ? `<rect x="${cx - 19}" y="${cy - 14}" width="38" height="28" rx="14" fill="${fill}" stroke="#FFFFFF" stroke-width="3" />`
+            : `<circle cx="${cx}" cy="${cy}" r="${isActive ? 17 : 14}" fill="${fill}" stroke="#FFFFFF" stroke-width="3" />`}
+          <text x="${cx}" y="${cy + 4.5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${isWide ? 10 : (isActive ? 13 : 11)}" font-weight="600" fill="#FFFFFF">${numLabel}</text>
+          ${badgeSvg}
+        </g>
+      `;
+    });
+  }
+
+  svg.innerHTML = svgHtml;
+  renderNodeInspector(state.inspectedNodeId);
+
+  if (shouldCenter) {
+    if (state.activeFloor === 'full_corridor' && fcActiveNodeId && NODES[fcActiveNodeId]) {
+      focusMapOnNode(NODES[fcActiveNodeId]);
+    } else {
+      const curStep = route.steps[state.activeStepIdx];
+      if (curStep && NODES[curStep.nodeId] && NODES[curStep.nodeId].floor === state.activeFloor) {
+        focusMapOnNode(NODES[curStep.nodeId]);
+      } else if (floorSteps.length > 0) {
+        focusMapOnNode(floorSteps[0].node);
+      } else {
+        const firstFloorNode = Object.values(NODES).find(n => n.floor === state.activeFloor);
+        if (firstFloorNode) focusMapOnNode(firstFloorNode);
+      }
+    }
+  }
+}
+
+function renderNodeInspector(overrideNodeId = null) {
+  const route = getActiveRoute();
+  let step = route.steps[state.activeStepIdx] || route.steps[0];
+  if (!overrideNodeId && state.activeFloor !== 'full_corridor' && step.floor !== state.activeFloor) {
+    const floorMatch = route.steps.find(s => s.floor === state.activeFloor);
+    if (floorMatch) step = floorMatch;
+  }
+  const node = NODES[overrideNodeId || step.nodeId];
+  const pIdx = (!overrideNodeId && typeof step.photoIdx === 'number') ? step.photoIdx : node.photoIdx;
+  const photo = VIDEO_FRAMES[pIdx] || VIDEO_FRAMES[0];
+  const titleText = (!overrideNodeId && step.title) ? step.title : node.name;
+  const descText = (!overrideNodeId && step.detail) ? step.detail : node.desc;
+  document.getElementById('nodeInspector').innerHTML = `
+    <div class="flex flex-col sm:flex-row gap-3 items-start">
+      <button type="button" data-open-lb="${pIdx}" class="group relative w-full sm:w-44 aspect-video rounded-[8px] overflow-hidden bg-[#111827] shrink-0 border border-[var(--hairline)]">
+        <img src="${photo.src}" alt="${photo.caption}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform" />
+        <span class="mono absolute bottom-1.5 right-1.5 bg-[#0B0F17]/80 text-white text-[11px] px-1.5 py-0.5 rounded-[4px]">${photo.ts} · 확대</span>
+      </button>
+      <div class="min-w-0 flex-1 space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-[5px] bg-[var(--accent-soft)] text-[var(--accent)]">${FLOORS[node.floor].label}</span>
+          ${(!overrideNodeId && step.time) ? `<span class="mono text-[12px] text-[var(--ink-3)]">${step.time}</span>` : ''}
+        </div>
+        <h3 class="text-[15px] font-medium text-[var(--ink-1)]">${titleText}</h3>
+        <p class="text-[13px] text-[var(--ink-2)] leading-relaxed">${descText}</p>
+      </div>
+    </div>
+  `;
+}
+function renderTurnByTurn() {
+  const route = getActiveRoute();
+  document.getElementById('stepCountBadge').textContent = `총 ${route.steps.length}단계`;
+  const floorNames = {
+    full_corridor: '전체 코스',
+    hakata_nakasu: '하카타·나카스',
+    tenjin_markets: '텐진 5곳',
+    hakata_indoor: '하카타역 실내',
+    tenjin_indoor: '텐진 지하상가'
+  };
+  const html = route.steps.map((s, idx) => {
+    const isActive = idx === state.activeStepIdx;
+    const node = NODES[s.nodeId];
+    const badgeBg = node.type === 'market' ? 'bg-[#B51763]' : (idx === 0 || node.type === 'start' ? 'bg-[#15803D]' : 'bg-[#111827]');
+    return `
+      <button type="button" data-step-idx="${idx}" class="btn-ui w-full text-left p-3 rounded-[10px] border flex items-start gap-3 ${isActive ? 'bg-[var(--accent-soft)] border-[var(--accent)]' : 'bg-white border-[var(--hairline)] hover:bg-[var(--bg)]'}">
+        <span class="mono w-6 h-6 rounded-[6px] shrink-0 flex items-center justify-center text-[12px] font-medium text-white mt-0.5 ${badgeBg}">${idx + 1}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[13px] font-medium text-[var(--ink-1)] truncate">${s.title}</span>
+            <span class="mono text-[11px] text-[var(--ink-3)] shrink-0">${s.time}</span>
+          </div>
+          <p class="text-[12px] text-[var(--ink-2)] mt-0.5 leading-snug">${s.detail}</p>
+          <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[var(--raised)] text-[var(--ink-3)]">${floorNames[s.floor] || s.floor}</span>
+            ${s.transfer ? `<span class="text-[11px] font-medium px-1.5 py-0.5 rounded-[4px] bg-white border border-[var(--accent-border)] text-[var(--accent)]">${s.transfer}</span>` : ''}
+          </div>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  document.getElementById('turnByTurnList').innerHTML = html;
+  const sheetList = document.getElementById('mobileStepSheetList');
+  if (sheetList) sheetList.innerHTML = html;
+  const sheetCnt = document.getElementById('sheetStepCount');
+  if (sheetCnt) sheetCnt.textContent = `${route.steps.length}단계`;
+
+  const curStep = route.steps[state.activeStepIdx] || route.steps[0];
+  document.getElementById('mobStepProgress').textContent = `${pad2(state.activeStepIdx + 1)} / ${pad2(route.steps.length)}`;
+  document.getElementById('mobStepShortTitle').textContent = curStep.title;
+  document.getElementById('mobPrevStepBtn').disabled = state.activeStepIdx <= 0;
+  document.getElementById('mobNextStepBtn').disabled = state.activeStepIdx >= route.steps.length - 1;
+}
+
+function renderTimelineSim() {
+  const cur = TIMELINE_SIM_STEPS[state.simStep];
+  const photo = VIDEO_FRAMES[cur.photoIdx];
+  document.getElementById('simStepBadge').textContent = `${pad2(cur.step)} / ${pad2(TIMELINE_SIM_STEPS.length)}`;
+  document.getElementById('simPrevBtn').disabled = state.simStep === 0;
+  document.getElementById('simNextBtn').disabled = state.simStep === TIMELINE_SIM_STEPS.length - 1;
+  document.getElementById('timelineSimCard').innerHTML = `
+    <div class="sm:col-span-5">
+      <button type="button" data-open-lb="${cur.photoIdx}" class="btn-ui w-full aspect-[16/9] rounded-[8px] overflow-hidden border border-[var(--hairline)] bg-[var(--raised)] relative">
+        <img src="${photo.src}" alt="${cur.title}" class="w-full h-full object-cover" />
+        <span class="mono absolute bottom-2 right-2 bg-[#111827]/85 text-white text-[11px] px-2 py-0.5 rounded-[5px]">확대 ${photo.ts}</span>
+      </button>
+    </div>
+    <div class="sm:col-span-7 space-y-2">
+      <span class="mono inline-block text-[12px] font-medium text-[var(--accent)]">${cur.time} · 단계 ${pad2(cur.step)}</span>
+      <h4 class="text-[16px] sm:text-[18px] font-medium text-[var(--ink-1)]">${cur.title}</h4>
+      <p class="text-[14px] text-[var(--ink-2)] leading-relaxed">${cur.desc}</p>
+    </div>
+  `;
+  document.getElementById('simDots').innerHTML = TIMELINE_SIM_STEPS.map((s, i) => `
+    <button type="button" data-sim-dot="${i}" aria-label="${s.step}단계" class="btn-ui w-2.5 h-2.5 rounded-full ${i === state.simStep ? 'bg-[var(--accent)]' : 'bg-slate-300'}"></button>
+  `).join('');
+}
+
+function renderFrameGallery() {
+  const filters = [
+    { id: 'all', label: '전체 34' },
+    { id: 'hakata', label: '하카타 7' },
+    { id: 'walk', label: '도보·캐널 4' },
+    { id: 'kihinkan', label: '귀빈관 4' },
+    { id: 'central', label: '중앙공원 6' },
+    { id: 'cityhall', label: '시청 앞 4' },
+    { id: 'passage_daimyo', label: '파사주·다이묘 4' },
+    { id: 'tips', label: '코스·팁 5' }
+  ];
+  document.getElementById('frameFilterBar').innerHTML = filters.map(f => `
+    <button type="button" data-frame-filter="${f.id}" aria-pressed="${state.galleryFilter === f.id}" class="filter-chip btn-ui tabular">${f.label}</button>
+  `).join('');
+
+  const filtered = state.galleryFilter === 'all' ? VIDEO_FRAMES : VIDEO_FRAMES.filter(f => f.sec === state.galleryFilter);
+  document.getElementById('frameGalleryGrid').innerHTML = filtered.map(f => {
+    const gIdx = VIDEO_FRAMES.findIndex(x => x.id === f.id);
+    return `
+      <article class="rounded-[12px] border border-[var(--hairline)] overflow-hidden bg-white flex flex-col">
+        <button type="button" data-open-lb="${gIdx}" class="btn-ui relative aspect-[16/9] bg-[var(--raised)] overflow-hidden text-left">
+          <img src="${f.src}" alt="원본 프레임 ${f.id}" loading="lazy" class="w-full h-full object-cover" />
+          <span class="mono absolute top-1.5 left-1.5 bg-[#111827]/85 text-white text-[10.5px] px-1.5 py-0.5 rounded-[4px]">#${pad2(f.id)} · ${f.ts}</span>
+        </button>
+        <p class="p-2.5 text-[12px] text-[var(--ink-2)] leading-snug flex-1">${f.caption}</p>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderMarketsTab() {
+  document.getElementById('dayStrategyGrid').innerHTML = DAY_STRATEGIES.map(d => {
+    const badgeCls = d.tone === 'pos'
+      ? 'bg-[var(--positive-soft)] text-[var(--positive)] border-green-200'
+      : (d.tone === 'neg' ? 'bg-[var(--negative-soft)] text-[var(--negative)] border-red-200' : 'bg-amber-50 text-amber-800 border-amber-200');
+    return `
+      <div class="rounded-[12px] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="mono text-[13px] font-medium text-[var(--ink-1)]">${d.date}</span>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-[5px] border ${badgeCls}">${d.badge}</span>
+        </div>
+        <div class="text-[13px] font-medium text-[var(--ink-1)]">${d.circus}</div>
+        <div class="text-[12px] text-[var(--accent)] font-medium">${d.weather}</div>
+        <p class="text-[12px] text-[var(--ink-2)] leading-relaxed">${d.tip}</p>
+      </div>
+    `;
+  }).join('');
+
+  document.querySelectorAll('[data-mfilter]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.mfilter === state.marketFilter));
+  });
+  const list = MARKETS_DATA.filter(m => {
+    if (state.marketFilter === 'late') return m.late;
+    if (state.marketFilter === 'special') return m.special;
+    return true;
+  });
+  document.getElementById('marketMatrixGrid').innerHTML = list.map(m => `
+    <div class="rounded-[12px] border border-[var(--hairline)] bg-white p-3.5 space-y-2">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-[14px] font-medium text-[var(--ink-1)]">${m.name}</h3>
+          <div class="text-[11px] text-[var(--ink-3)]">${m.official}</div>
+        </div>
+        <span class="mono text-[11px] px-2 py-0.5 rounded-[5px] bg-[var(--raised)] text-[var(--ink-2)] shrink-0">${m.end}</span>
+      </div>
+      <div class="mono text-[12px] text-[var(--accent)]">${m.hours}</div>
+      <div class="flex items-center gap-2 text-[12px] text-[var(--ink-1)]">
+        <span class="w-3 h-3 rounded-full border border-black/15 shrink-0" style="background:${m.swatch}"></span>
+        <span>${m.mug}</span>
+      </div>
+      <div class="text-[12px] text-[var(--ink-2)]"><span class="font-medium text-[var(--ink-1)]">출구:</span> ${m.exit}</div>
+      <p class="text-[12px] text-[var(--ink-2)] leading-relaxed">${m.note}</p>
+    </div>
+  `).join('');
+}
+
+function renderGuideTab() {
+  document.querySelectorAll('.movemode-btn').forEach(btn => {
+    const active = btn.dataset.movemode === state.moveMode;
+    btn.className = `movemode-btn btn-ui min-h-[60px] p-3 rounded-[10px] border text-left ${active ? 'bg-[#111827] text-white border-[#111827]' : 'bg-[var(--bg)] text-[var(--ink-1)] border-[var(--hairline-strong)]'}`;
+  });
+  const adviceEl = document.getElementById('moveAdviceBox');
+  adviceEl.className = 'rounded-[10px] p-3.5 text-[13px] leading-relaxed border bg-[var(--bg)] border-[var(--hairline-strong)] text-[var(--ink-1)]';
+  const modeTexts = {
+    walk: '<span class="font-medium">도보 산책 (0엔 · 약 20분 · 12/15 화 최적):</span> 하카타에키마에도리 직진 8분 → 구시다진자마에역 좌회전 → 캐널시티 18:30 분수쇼 → 나카스 조명다리(후쿠하쿠 데아이바시)까지 야경 감상에 가장 좋습니다.',
+    airport: '<span class="font-medium">지하철 공항선 (210~260엔 · 5~7분 · 평일 막차 00:39):</span> 하카타 서6 출구 진입 → 텐진역 16번(귀빈관 4분)·동6·7(시청 앞)·2번(다이묘 2~3분, 210엔) · 아카사카역 5번(다이묘 3분, 260엔). 컨택리스 1일 640엔 상한.',
+    nanakuma: '<span class="font-medium">지하철 나나쿠마선 (210엔 · 2+2분 · 평일 막차 00:28):</span> 비 오는 12/16·17 최적. 하카타→구시다진자마에역 1번 출구(2분·캐널시티 2~3분)→텐진미나미역 3번 출구(2분·파사주 1분)로 우천 노출을 최소화합니다.',
+    bus: '<span class="font-medium">니시테츠 버스 (도심 균일 150엔 · 10~15분):</span> 하카타역 앞 A 승강장에서 캐널시티라인·Fukuoka BRT·6-1 탑승 → 캐널시티 앞·시청 앞·텐진 원빌 앞 하차. IC카드 전 노선 가능(신용카드 터치는 BRT·특쾌 일부만). 평일 17:30~20:00 정체 시 지하철이 빠릅니다.'
+  };
+  adviceEl.innerHTML = modeTexts[state.moveMode] || modeTexts.walk;
+
+  document.getElementById('budgetRows').innerHTML = BUDGET_ITEMS.map(item => {
+    const cnt = state.budgetCounts[item.id] || 0;
+    return `
+      <div class="flex items-center justify-between gap-2 p-2.5 rounded-[10px] bg-[var(--bg)] border border-[var(--hairline)]">
+        <div class="min-w-0">
+          <div class="text-[13px] font-medium text-[var(--ink-1)] truncate">${item.name}</div>
+          <div class="mono text-[11px] text-[var(--ink-3)]">${item.price.toLocaleString()}엔</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-bdec="${item.id}" aria-label="${item.name} 감소" ${cnt <= 0 ? 'disabled' : ''} class="btn-ui w-8 h-8 rounded-[6px] border border-[var(--hairline-strong)] bg-white text-[var(--ink-1)] font-medium disabled:opacity-35">-</button>
+          <span class="mono w-6 text-center text-[13px] font-medium text-[var(--ink-1)]">${cnt}</span>
+          <button type="button" data-binc="${item.id}" aria-label="${item.name} 증가" ${cnt >= 10 ? 'disabled' : ''} class="btn-ui w-8 h-8 rounded-[6px] border border-[var(--hairline-strong)] bg-white text-[var(--ink-1)] font-medium disabled:opacity-35">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const totalYen = BUDGET_ITEMS.reduce((sum, it) => sum + (state.budgetCounts[it.id] || 0) * it.price, 0);
+  document.getElementById('budgetResultBox').innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[12px] text-[var(--accent)] font-medium">예상 현장 지출 합계 (입장료 0엔)</span>
+      <span class="mono text-[16px] font-medium text-[var(--ink-1)]">${totalYen.toLocaleString()}엔</span>
+    </div>
+    <p class="text-[12px] text-[var(--ink-2)] mt-1">지하철 복귀 운임(텐진 210엔 / 아카사카 260엔)은 별도입니다. 이전 머그를 챙겨 리필하면 잔당 약 500엔을 절약할 수 있습니다.</p>
+  `;
+
+  document.getElementById('checklistProgress').textContent = `${state.checked.size} / ${CHECKLIST_DATA.length}`;
+  document.getElementById('checklistItems').innerHTML = CHECKLIST_DATA.map(item => {
+    const done = state.checked.has(item.id);
+    return `
+      <label class="flex items-start gap-3 p-3 rounded-[10px] border cursor-pointer min-h-[44px] ${done ? 'bg-[var(--bg)] border-[var(--hairline)]' : 'bg-white border-[var(--hairline)] hover:bg-[var(--bg)]'}">
+        <input type="checkbox" data-check-id="${item.id}" ${done ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-[#B51763] rounded shrink-0" />
+        <span class="text-[13px] leading-snug ${done ? 'line-through text-[var(--ink-3)]' : 'text-[var(--ink-1)]'}">${item.text}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function renderLightbox() {
+  const modal = document.getElementById('lightboxModal');
+  if (state.lightboxIdx === null) { modal.classList.add('hidden'); return; }
+  const f = VIDEO_FRAMES[state.lightboxIdx];
+  document.getElementById('lbCounter').textContent = `${pad2(state.lightboxIdx + 1)} / ${pad2(VIDEO_FRAMES.length)} · ${f.ts}`;
+  document.getElementById('lbSection').textContent = f.secLabel;
+  document.getElementById('lbImg').src = f.src;
+  document.getElementById('lbImg').alt = f.caption;
+  document.getElementById('lbCaption').textContent = f.caption;
+  modal.classList.remove('hidden');
+}
+
+function goToStep(idx) {
+  const route = getActiveRoute();
+  const clamped = Math.max(0, Math.min(route.steps.length - 1, idx));
+  state.activeStepIdx = clamped;
+  state.activeFloor = route.steps[clamped].floor;
+  state.inspectedNodeId = null;
+  renderMap(true);
+  renderTurnByTurn();
+}
+
+function renderAll() {
+  syncTransitDefaults(getActiveRoute());
+  renderTabs();
+  renderRouteSelectors();
+  renderMap(true);
+  renderTurnByTurn();
+  renderTimelineSim();
+  renderFrameGallery();
+  renderMarketsTab();
+  renderGuideTab();
+  renderLightbox();
+  if (window.lucide) window.lucide.createIcons();
+}
+
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.activeTab = btn.dataset.tab;
+    renderTabs();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+document.getElementById('routeChips').addEventListener('click', e => {
+  const btn = e.target.closest('[data-route]');
+  if (!btn) return;
+  state.selectedRouteId = btn.dataset.route;
+  const route = getActiveRoute();
+  state.activeFloor = route.defaultFloor;
+  state.activeStepIdx = 0;
+  state.inspectedNodeId = null;
+  syncTransitDefaults(route);
+  renderRouteSelectors();
+  renderMap(true);
+  renderTurnByTurn();
+});
+
+function matchCustomRoute(e) {
+  const o = document.getElementById('originSelect').value;
+  const d = document.getElementById('destSelect').value;
+  const list = buildRoutes();
+  const byOrigin = e && e.target && e.target.id === 'originSelect';
+  const found = list.find(r => r.origin === o && r.dest === d)
+    || (byOrigin ? list.find(r => r.origin === o) : list.find(r => r.dest === d))
+    || list[0];
+  state.selectedRouteId = found.id;
+  state.activeFloor = found.defaultFloor;
+  state.activeStepIdx = 0;
+  state.inspectedNodeId = null;
+  syncTransitDefaults(found);
+  renderRouteSelectors();
+  renderMap(true);
+  renderTurnByTurn();
+}
+document.getElementById('originSelect').addEventListener('change', matchCustomRoute);
+document.getElementById('destSelect').addEventListener('change', matchCustomRoute);
+
+document.getElementById('visitDayBtns').addEventListener('click', e => {
+  const btn = e.target.closest('[data-vday]');
+  if (!btn) return;
+  state.visitDay = btn.dataset.vday;
+  renderRouteSelectors();
+  renderMap(false);
+  renderTurnByTurn();
+});
+
+document.getElementById('returnExitBtns').addEventListener('click', e => {
+  const btn = e.target.closest('[data-rexit]');
+  if (!btn) return;
+  state.returnExit = btn.dataset.rexit;
+  renderRouteSelectors();
+  renderMap(state.activeFloor === 'hakata_indoor');
+  renderTurnByTurn();
+});
+
+document.querySelectorAll('.floor-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.activeFloor = btn.dataset.floor;
+    state.inspectedNodeId = null;
+    renderMap(true);
+  });
+});
+
+document.getElementById('transitLayerBar').addEventListener('click', e => {
+  const btn = e.target.closest('[data-tlayer]');
+  if (!btn) return;
+  const k = btn.dataset.tlayer;
+  state.showTransit[k] = !state.showTransit[k];
+  renderMap(false);
+});
+
+document.getElementById('zoomInBtn').addEventListener('click', () => {
+  state.mapZoom = Math.min(2.2, +(state.mapZoom + 0.4).toFixed(1));
+  renderMap(true);
+});
+document.getElementById('zoomOutBtn').addEventListener('click', () => {
+  state.mapZoom = Math.max(1, +(state.mapZoom - 0.4).toFixed(1));
+  renderMap(true);
+});
+document.getElementById('zoomResetBtn').addEventListener('click', () => {
+  state.mapZoom = 1;
+  renderMap(false);
+});
+
+const mapVp = document.getElementById('mapViewport');
+let isPanning = false, panStartX = 0, panStartY = 0, scrollStartX = 0, scrollStartY = 0;
+mapVp.addEventListener('mousedown', e => {
+  if (e.target.closest('.map-step-node, .map-node')) return;
+  isPanning = true;
+  panStartX = e.pageX - mapVp.offsetLeft;
+  panStartY = e.pageY - mapVp.offsetTop;
+  scrollStartX = mapVp.scrollLeft;
+  scrollStartY = mapVp.scrollTop;
+});
+window.addEventListener('mouseup', () => { isPanning = false; });
+mapVp.addEventListener('mousemove', e => {
+  if (!isPanning) return;
+  e.preventDefault();
+  mapVp.scrollLeft = scrollStartX - (e.pageX - mapVp.offsetLeft - panStartX);
+  mapVp.scrollTop = scrollStartY - (e.pageY - mapVp.offsetTop - panStartY);
+});
+
+document.getElementById('mapOverlaySvg').addEventListener('click', e => {
+  const stepEl = e.target.closest('.map-step-node');
+  if (stepEl) { goToStep(Number(stepEl.dataset.step)); return; }
+  const nodeEl = e.target.closest('.map-node');
+  if (nodeEl) {
+    state.inspectedNodeId = nodeEl.dataset.node;
+    renderNodeInspector(nodeEl.dataset.node);
+  }
+});
+
+document.getElementById('turnByTurnList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-step-idx]');
+  if (btn) goToStep(Number(btn.dataset.stepIdx));
+});
+
+document.getElementById('mobPrevStepBtn').addEventListener('click', () => goToStep(state.activeStepIdx - 1));
+document.getElementById('mobNextStepBtn').addEventListener('click', () => goToStep(state.activeStepIdx + 1));
+
+const stepSheetModal = document.getElementById('stepSheetModal');
+document.getElementById('mobStepSheetBtn').addEventListener('click', () => stepSheetModal.classList.remove('hidden'));
+document.getElementById('closeStepSheetBtn').addEventListener('click', () => stepSheetModal.classList.add('hidden'));
+stepSheetModal.addEventListener('click', e => { if (e.target === stepSheetModal) stepSheetModal.classList.add('hidden'); });
+document.getElementById('mobileStepSheetList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-step-idx]');
+  if (!btn) return;
+  goToStep(Number(btn.dataset.stepIdx));
+  stepSheetModal.classList.add('hidden');
+});
+
+document.getElementById('toggleRouteConfigBtn').addEventListener('click', () => {
+  const body = document.getElementById('routeConfigBody');
+  const btn = document.getElementById('toggleRouteConfigBtn');
+  const lbl = document.getElementById('toggleRouteConfigLabel');
+  const icon = document.getElementById('toggleRouteConfigIcon');
+  const isHidden = body.classList.toggle('hidden');
+  btn.setAttribute('aria-expanded', String(!isHidden));
+  if (lbl) lbl.textContent = isHidden ? '변경' : '접기';
+  if (icon) icon.classList.toggle('rotate-180', !isHidden);
+});
+
+document.getElementById('simPrevBtn').addEventListener('click', () => { if (state.simStep > 0) { state.simStep -= 1; renderTimelineSim(); } });
+document.getElementById('simNextBtn').addEventListener('click', () => { if (state.simStep < TIMELINE_SIM_STEPS.length - 1) { state.simStep += 1; renderTimelineSim(); } });
+document.getElementById('simDots').addEventListener('click', e => {
+  const dot = e.target.closest('[data-sim-dot]');
+  if (dot) { state.simStep = Number(dot.dataset.simDot); renderTimelineSim(); }
+});
+
+document.getElementById('frameFilterBar').addEventListener('click', e => {
+  const btn = e.target.closest('[data-frame-filter]');
+  if (btn) { state.galleryFilter = btn.dataset.frameFilter; renderFrameGallery(); }
+});
+
+document.getElementById('marketFilterRail').addEventListener('click', e => {
+  const btn = e.target.closest('[data-mfilter]');
+  if (btn) { state.marketFilter = btn.dataset.mfilter; renderMarketsTab(); }
+});
+
+document.querySelectorAll('.movemode-btn').forEach(btn => {
+  btn.addEventListener('click', () => { state.moveMode = btn.dataset.movemode; renderGuideTab(); });
+});
+
+document.getElementById('budgetRows').addEventListener('click', e => {
+  const dec = e.target.closest('[data-bdec]');
+  const inc = e.target.closest('[data-binc]');
+  if (dec) {
+    const id = dec.dataset.bdec;
+    state.budgetCounts[id] = Math.max(0, (state.budgetCounts[id] || 0) - 1);
+    renderGuideTab();
+  } else if (inc) {
+    const id = inc.dataset.binc;
+    state.budgetCounts[id] = Math.min(10, (state.budgetCounts[id] || 0) + 1);
+    renderGuideTab();
+  }
+});
+
+document.getElementById('resetBudgetBtn').addEventListener('click', () => {
+  BUDGET_ITEMS.forEach(it => { state.budgetCounts[it.id] = it.def; });
+  renderGuideTab();
+});
+
+document.getElementById('checklistItems').addEventListener('change', e => {
+  const cb = e.target.closest('[data-check-id]');
+  if (!cb) return;
+  if (cb.checked) state.checked.add(cb.dataset.checkId);
+  else state.checked.delete(cb.dataset.checkId);
+  saveChecklist();
+  renderGuideTab();
+});
+
+document.getElementById('resetChecklistBtn').addEventListener('click', () => {
+  state.checked.clear();
+  saveChecklist();
+  renderGuideTab();
+});
+
+document.body.addEventListener('click', e => {
+  const lbTrigger = e.target.closest('[data-open-lb]');
+  if (lbTrigger) { state.lightboxIdx = Number(lbTrigger.dataset.openLb); renderLightbox(); }
+});
+
+function prevLb() {
+  if (state.lightboxIdx === null) return;
+  state.lightboxIdx = (state.lightboxIdx - 1 + VIDEO_FRAMES.length) % VIDEO_FRAMES.length;
+  renderLightbox();
+}
+function nextLb() {
+  if (state.lightboxIdx === null) return;
+  state.lightboxIdx = (state.lightboxIdx + 1) % VIDEO_FRAMES.length;
+  renderLightbox();
+}
+document.getElementById('lbCloseBtn').addEventListener('click', () => { state.lightboxIdx = null; renderLightbox(); });
+document.getElementById('lbPrevBtn').addEventListener('click', prevLb);
+document.getElementById('lbNextBtn').addEventListener('click', nextLb);
+document.getElementById('lbMobPrevBtn').addEventListener('click', prevLb);
+document.getElementById('lbMobNextBtn').addEventListener('click', nextLb);
+
+let touchStartX = 0;
+const lbTouch = document.getElementById('lbTouchArea');
+lbTouch.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+lbTouch.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 45) { if (dx > 0) prevLb(); else nextLb(); }
+}, { passive: true });
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (state.lightboxIdx !== null) { state.lightboxIdx = null; renderLightbox(); return; }
+    if (!stepSheetModal.classList.contains('hidden')) { stepSheetModal.classList.add('hidden'); return; }
+    const am = document.getElementById('alertModal');
+    if (am && !am.classList.contains('hidden')) { closeAlertModal(); return; }
+  }
+  if (state.lightboxIdx === null) return;
+  if (e.key === 'ArrowLeft') prevLb();
+  if (e.key === 'ArrowRight') nextLb();
+});
+
+function openAlertModal() { document.getElementById('alertModal').classList.remove('hidden'); }
+function closeAlertModal() { document.getElementById('alertModal').classList.add('hidden'); }
+document.getElementById('openAlertModalBtn').addEventListener('click', openAlertModal);
+document.getElementById('bannerDetailBtn').addEventListener('click', openAlertModal);
+document.getElementById('closeAlertModalBtn').addEventListener('click', closeAlertModal);
+document.getElementById('confirmAlertModalBtn').addEventListener('click', closeAlertModal);
+document.getElementById('alertModal').addEventListener('click', e => { if (e.target.id === 'alertModal') closeAlertModal(); });
+
+window.addEventListener('DOMContentLoaded', renderAll);
+</script>
+</body>
+</html>

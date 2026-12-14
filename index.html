@@ -5,23 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Canvas Hub</title>
   <style>
-    :root { color-scheme: dark; --bg: #0b0e14; --card: #141923; --border: #242c3d; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; }
+    :root { color-scheme: dark; --bg: #0b0e14; --card: #141923; --border: #242c3d; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --ok: #3fb950; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); padding: 32px 20px; }
-    main { max-width: 960px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
-    h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
-    p.sub { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    main { max-width: 1020px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    #q { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 14px; min-width: 240px; font-size: 0.95rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); }
+    .badge { padding: 2px 8px; border-radius: 999px; font-weight: 600; text-transform: uppercase; font-size: 0.7rem; background: #1f2937; color: #93c5fd; }
+    .badge-react-jsx { background: #1e293b; color: #38bdf8; }
+    .badge-html { background: #142b1d; color: #4ade80; }
+    h2 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
+    h2 a { color: var(--text); text-decoration: none; }
+    h2 a:hover { color: var(--accent); }
+    .slug { margin: 0; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.82rem; color: var(--muted); }
+    .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+    .btn { flex: 1; text-align: center; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 0.85rem; text-decoration: none; cursor: pointer; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #08101c; font-weight: 600; }
     .empty { padding: 48px 24px; text-align: center; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <h1>Canvas Hub</h1>
-      <p class="sub">norton-11.github.io/canvas-hub</p>
+      <div>
+        <h1>Canvas Hub</h1>
+        <div class="meta">1개 페이지 게시됨</div>
+      </div>
+      <input id="q" type="search" placeholder="이름 또는 slug 검색..." aria-label="검색">
     </header>
-    <div class="empty">아직 게시된 Canvas 페이지가 없습니다.</div>
+    <section class="grid" id="grid">
+      <article class="card" data-search="canvas hub live starter welcome">
+        <div class="card-top">
+          <span class="badge badge-react-jsx">react-jsx</span>
+          <time>2026-12-14 04:57 UTC</time>
+        </div>
+        <h2><a href="https://norton-11.github.io/canvas-hub/welcome/" target="_blank" rel="noopener">Canvas Hub Live Starter</a></h2>
+        <p class="slug">/welcome/</p>
+        <div class="actions">
+          <a class="btn primary" href="https://norton-11.github.io/canvas-hub/welcome/" target="_blank" rel="noopener">열기</a>
+          <button class="btn" type="button" data-copy="https://norton-11.github.io/canvas-hub/welcome/">URL 복사</button>
+        </div>
+      </article>
+    </section>
   </main>
+  <script>
+    const q = document.getElementById("q");
+    q?.addEventListener("input", () => {
+      const term = q.value.trim().toLowerCase();
+      document.querySelectorAll(".card").forEach((el) => {
+        el.style.display = !term || (el.dataset.search || "").includes(term) ? "" : "none";
+      });
+    });
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-copy]");
+      if (!btn) return;
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      const prev = btn.textContent;
+      btn.textContent = "복사됨";
+      setTimeout(() => { btn.textContent = prev; }, 1200);
+    });
+  </script>
 </body>
 </html>

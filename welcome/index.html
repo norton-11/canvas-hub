@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Canvas Hub Live Starter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+    "react-dom": "https://esm.sh/react-dom@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "lucide-react": "https://esm.sh/lucide-react@0.469.0?external=react"
+  }
+}
+  </script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <div id="root"></div>
+  <script type="module">
+// <stdin>
+import React2 from "react";
+import { createRoot } from "react-dom/client";
+
+// canvas-virtual:__canvas_entry__.tsx
+import { useState } from "react";
+import { Sparkles, CheckCircle2, ExternalLink } from "lucide-react";
+import { jsx, jsxs } from "react/jsx-runtime";
+function App() {
+  const [checks, setChecks] = useState([
+    { id: 1, label: "Tailscale Funnel :10000 MCP \uC5F0\uACB0", done: true },
+    { id: 2, label: "React JSX + Tailwind \uC790\uB3D9 \uBC88\uB4E4\uB9C1", done: true },
+    { id: 3, label: "GitHub Pages \uB77C\uC774\uBE0C \uBC30\uD3EC \uD655\uC778", done: true }
+  ]);
+  const toggle = (id) => setChecks((prev) => prev.map((c) => c.id === id ? { ...c, done: !c.done } : c));
+  return /* @__PURE__ */ jsx("div", { className: "min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6", children: /* @__PURE__ */ jsxs("div", { className: "max-w-lg w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5", children: [
+    /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-3", children: [
+      /* @__PURE__ */ jsx(Sparkles, { className: "w-6 h-6 text-sky-400" }),
+      /* @__PURE__ */ jsx("h1", { className: "text-xl font-bold tracking-tight", children: "Canvas Hub Live Starter" })
+    ] }),
+    /* @__PURE__ */ jsx("p", { className: "text-sm text-slate-400", children: "Gemini Canvas\uC5D0\uC11C \uC0DD\uC131\uD55C HTML \uBC0F React JSX\uB97C Mac mini\uC5D0\uC11C \uC790\uB3D9 \uC815\uADDC\uD654\uD574 GitHub Pages\uB85C \uAC8C\uC2DC\uD558\uB294 \uD5C8\uBE0C\uC785\uB2C8\uB2E4." }),
+    /* @__PURE__ */ jsx("ul", { className: "space-y-2", children: checks.map((item) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsxs(
+      "button",
+      {
+        type: "button",
+        onClick: () => toggle(item.id),
+        className: "w-full flex items-center gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-sky-500/50 transition text-left",
+        children: [
+          /* @__PURE__ */ jsx(CheckCircle2, { className: `w-5 h-5 ${item.done ? "text-emerald-400" : "text-slate-600"}` }),
+          /* @__PURE__ */ jsx("span", { className: item.done ? "text-slate-100" : "text-slate-500 line-through", children: item.label })
+        ]
+      }
+    ) }, item.id)) }),
+    /* @__PURE__ */ jsxs(
+      "a",
+      {
+        href: "https://norton-11.github.io/canvas-hub/",
+        className: "inline-flex items-center gap-2 text-sm text-sky-400 hover:text-sky-300",
+        children: [
+          "\uD5C8\uBE0C \uBAA9\uB85D\uC73C\uB85C \uB3CC\uC544\uAC00\uAE30 ",
+          /* @__PURE__ */ jsx(ExternalLink, { className: "w-4 h-4" })
+        ]
+      }
+    )
+  ] }) });
+}
+
+// <stdin>
+var CanvasErrorBoundary = class extends React2.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return React2.createElement(
+        "pre",
+        {
+          style: {
+            margin: "24px",
+            padding: "16px",
+            background: "#1c1917",
+            color: "#fca5a5",
+            borderRadius: "8px",
+            overflow: "auto",
+            fontFamily: "ui-monospace, monospace",
+            fontSize: "13px"
+          }
+        },
+        String(this.state.error && this.state.error.stack ? this.state.error.stack : this.state.error)
+      );
+    }
+    return this.props.children;
+  }
+};
+var mountNode = document.getElementById("root");
+var element = typeof App === "function" ? React2.createElement(App) : App;
+createRoot(mountNode).render(React2.createElement(CanvasErrorBoundary, null, element));
+
+  </script>
+</body>
+</html>

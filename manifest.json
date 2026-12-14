@@ -3,6 +3,15 @@
   "repo": "norton-11/canvas-hub",
   "items": [
     {
+      "slug": "atm",
+      "title": "후쿠오카 ATM",
+      "kind": "html",
+      "url": "https://norton-11.github.io/canvas-hub/atm/",
+      "bytes": 146460,
+      "assetCount": 48,
+      "updatedAt": "2026-12-14T05:12:00.330Z"
+    },
+    {
       "slug": "welcome",
       "title": "Canvas Hub Live Starter",
       "kind": "react-jsx",
